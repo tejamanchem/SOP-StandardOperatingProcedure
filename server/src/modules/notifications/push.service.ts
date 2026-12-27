@@ -113,7 +113,7 @@ export async function sendPushToUser(
               android: {
                 priority: 'HIGH',
                 notification: {
-                  channel_id: 'avani_sop_alerts',
+                  channel_id: 'avani_sop_alerts_v2',
                   sound: 'default',
                 },
               },

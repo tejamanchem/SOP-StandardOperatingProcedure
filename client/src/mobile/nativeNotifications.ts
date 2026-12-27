@@ -2,7 +2,8 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { NotificationItem } from '../types';
 
-const CHANNEL_ID = 'avani_sop_alerts';
+const CHANNEL_ID = 'avani_sop_alerts_v2';
+const LEGACY_CHANNEL_ID = 'avani_sop_alerts';
 const SEEN_KEY_PREFIX = 'avani_seen_notifs_';
 
 function getSeenSet(userId: string): Set<string> {
@@ -49,14 +50,23 @@ export async function initNativeNotifications(
       if (perm.display !== 'granted') {
         await LocalNotifications.requestPermissions();
       }
+      // Delete old silent channel where passing sound:'default' pointed to a missing raw file
+      try {
+        await LocalNotifications.deleteChannel({ id: LEGACY_CHANNEL_ID });
+      } catch {
+        // Ignore if legacy channel doesn't exist
+      }
+      // Omit `sound` so Android uses the device's real default notification ringtone
+      // (same ring sound as WhatsApp/Gmail/other apps).
       await LocalNotifications.createChannel({
         id: CHANNEL_ID,
         name: 'AVANI SOP Alerts',
         description: 'Task assignments, SLA reminders, and approval updates',
-        importance: 5, // High importance (head-up banner + sound)
+        importance: 5, // High importance (heads-up banner + ringtone)
         visibility: 1,
-        sound: 'default',
         vibration: true,
+        lights: true,
+        lightColor: '#F5C451',
       });
       if (onOpenTaskId) {
         LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
@@ -107,7 +117,6 @@ export async function notifyNewAlerts(
           title: n.title,
           body: n.message,
           channelId: CHANNEL_ID,
-          sound: 'default',
           extra: {
             notificationId: n._id,
             taskId: n.relatedEntityId || '',
@@ -131,5 +140,34 @@ export async function notifyNewAlerts(
         // ignore browser restriction
       }
     });
+  }
+}
+
+/**
+ * Triggers a test notification immediately so users can verify sound/ring & banner.
+ */
+export async function sendTestAlertNotification(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    const perm = await LocalNotifications.requestPermissions();
+    if (perm.display !== 'granted') return;
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: Math.floor(Math.random() * 1_000_000) + 1,
+          title: 'AVANI SOP — Alert Test',
+          body: 'Notification sound and banner alerts are active!',
+          channelId: CHANNEL_ID,
+          schedule: { at: new Date(Date.now() + 400) },
+        },
+      ],
+    });
+  } else if (typeof window !== 'undefined' && 'Notification' in window) {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      new Notification('AVANI SOP — Alert Test', {
+        body: 'Notification sound and banner alerts are active!',
+        icon: '/avani-logo.jpg',
+      });
+    }
   }
 }

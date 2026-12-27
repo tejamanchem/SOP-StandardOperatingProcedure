@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { api, resolveAssetUrl } from '../api';
 import { ROLE_LABELS } from '../auth/roles';
 import { getInitials } from './mobileTypes';
+import { sendTestAlertNotification } from './nativeNotifications';
 import { Camera, Lock, LogOut, Loader2, Pencil, Trash2, X, Mail, Phone, Briefcase, User as UserIcon } from 'lucide-react';
 
 interface Props {
@@ -273,7 +274,19 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
 
         {/* Notification Preferences */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-bold text-slate-800 mb-1">Push &amp; In-App Alerts</div>
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-xs font-bold text-slate-800">Push &amp; In-App Alerts</div>
+            <button
+              type="button"
+              onClick={() => {
+                sendTestAlertNotification().catch(() => {});
+                onToast('Test alert sent!');
+              }}
+              className="text-xs font-semibold text-indigo-600 active:opacity-70"
+            >
+              Test Sound
+            </button>
+          </div>
           {prefRow('taskAssigned', 'Task Assigned', 'Instant alert on new dispatches')}
           {prefRow('taskDueSoon', 'Due Soon Reminders', '30 min before SLA deadline')}
           {prefRow('taskOverdue', 'Overdue Escalations', 'Critical breach warnings')}
