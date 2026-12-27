@@ -1,0 +1,275 @@
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, '');
+const API_BASE = `${API_ORIGIN}/api/v1`;
+
+/**
+ * Resolves relative asset paths (e.g. /uploads/...) against VITE_API_ORIGIN
+ * so uploaded evidence photos and avatars load properly inside the mobile APK
+ * and when the frontend is hosted on a different domain than the backend.
+ */
+export function resolveAssetUrl(url?: string): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function getAuthHeader(): Record<string, string> {
+  const token = localStorage.getItem('avani_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function handleResponse<T>(res: Response): Promise<T> {
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || 'Request failed with status ' + res.status);
+  }
+  return data;
+}
+
+export const api = {
+  // Auth
+  async login(email: string, password: string) {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getMe() {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getAssignableStaff(storeId?: string) {
+    const query = storeId ? `?storeId=${storeId}` : '';
+    const res = await fetch(`${API_BASE}/stores/staff/assignable${query}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async clockIn() {
+    const res = await fetch(`${API_BASE}/auth/shift/clock-in`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async clockOut() {
+    const res = await fetch(`${API_BASE}/auth/shift/clock-out`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Stores
+  async getStores() {
+    const res = await fetch(`${API_BASE}/stores`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getStoreDetails(storeId: string) {
+    const res = await fetch(`${API_BASE}/stores/${storeId}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  // SOPs
+  async getSOPs(params?: { category?: string; priority?: string; search?: string }) {
+    const query = new URLSearchParams(params as any).toString();
+    const res = await fetch(`${API_BASE}/sops${query ? `?${query}` : ''}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async createSOP(sopData: any) {
+    const res = await fetch(`${API_BASE}/sops`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(sopData),
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Tasks
+  async getMyTasks() {
+    const res = await fetch(`${API_BASE}/tasks/my-tasks`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getStoreTasks(params?: { status?: string; departmentId?: string; isOverdue?: boolean; priority?: string }) {
+    const query = new URLSearchParams(params as any).toString();
+    const res = await fetch(`${API_BASE}/tasks/store-overview${query ? `?${query}` : ''}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getTaskById(taskId: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async assignTask(taskData: {
+    sopDefinitionId: string;
+    assignedUserId: string;
+    storeId?: string;
+    departmentId?: string;
+    customCompletionMinutes?: number;
+  }) {
+    const res = await fetch(`${API_BASE}/tasks/assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(taskData),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async acknowledgeTask(taskId: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/acknowledge`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async submitTask(taskId: string, payload: {
+    checklistAnswers: Record<string, boolean>;
+    photoEvidenceUrls: string[];
+    employeeNotes?: string;
+  }) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async uploadPhoto(file: File) {
+    const formData = new FormData();
+    formData.append('photo', file);
+    const res = await fetch(`${API_BASE}/tasks/upload-photo`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+      body: formData,
+    });
+    return handleResponse<any>(res);
+  },
+
+  async reviewTask(taskId: string, decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED', remarks: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ decision, remarks }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async manualApproveTask(taskId: string, remarks?: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/manual-approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ remarks }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async reassignTask(taskId: string, newUserId: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/reassign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ newUserId }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Profile Management
+  async updateProfile(profileData: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    jobTitle?: string;
+    avatarUrl?: string;
+    notificationPreferences?: any;
+  }) {
+    const res = await fetch(`${API_BASE}/auth/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(profileData),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async uploadAvatar(file: File) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const res = await fetch(`${API_BASE}/auth/avatar`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+      body: formData,
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Notifications
+  async getNotifications(params?: { isRead?: boolean; type?: string; search?: string; page?: number; limit?: number }) {
+    const query = new URLSearchParams(params as any).toString();
+    const res = await fetch(`${API_BASE}/notifications${query ? `?${query}` : ''}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getUnreadNotificationCount() {
+    const res = await fetch(`${API_BASE}/notifications/unread-count`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<{ success: boolean; count: number }>(res);
+  },
+
+  async markNotificationAsRead(id: string) {
+    const res = await fetch(`${API_BASE}/notifications/${id}/read`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async markAllNotificationsAsRead() {
+    const res = await fetch(`${API_BASE}/notifications/read-all`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async deleteNotification(id: string) {
+    const res = await fetch(`${API_BASE}/notifications/${id}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Dashboard
+  async getDashboardMetrics() {
+    const res = await fetch(`${API_BASE}/dashboard/metrics`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+};

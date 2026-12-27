@@ -1,0 +1,26 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
+import { app } from './app.js';
+import { connectDB } from './config/db.js';
+import { processTaskReminders } from './modules/notifications/notifications.controller.js';
+
+const PORT = process.env.PORT || 5000;
+
+async function bootstrap() {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`[AVANI SOP Server] Running on http://localhost:${PORT}`);
+    console.log(`[AVANI SOP Server] Health check available at http://localhost:${PORT}/health`);
+  });
+
+  // Start background task reminders engine (checks every 60 seconds)
+  setInterval(() => {
+    processTaskReminders().catch((e) => console.error('Task reminder error:', e));
+  }, 60 * 1000);
+}
+
+bootstrap().catch((err) => {
+  console.error('[AVANI SOP Server] Failed to bootstrap server:', err);
+  process.exit(1);
+});

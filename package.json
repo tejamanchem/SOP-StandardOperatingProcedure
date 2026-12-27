@@ -1,0 +1,11 @@
+{
+  "name": "avani-sop-platform",
+  "version": "1.0.0",
+  "description": "AVANI Retail SOP Automation and Management Platform",
+  "scripts": {
+    "server:dev": "npm run dev --prefix server",
+    "client:dev": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix server && npm run build --prefix client"
+  }
+}
