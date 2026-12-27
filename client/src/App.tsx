@@ -20,6 +20,8 @@ import { api } from './api';
 import { ArrowRight, Lock } from 'lucide-react';
 import { ProtectedRoute } from './components/access-control/ProtectedRoute';
 import { Permission } from './auth/permissions';
+import { MobileApp } from './mobile/MobileApp';
+import { isMobileApp } from './mobile/useIsMobileApp';
 
 export const AppContent: React.FC = () => {
   const { user, loading, login } = useAuth();
@@ -362,5 +364,5 @@ export const AppContent: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  return <AppContent />;
+  return isMobileApp() ? <MobileApp /> : <AppContent />;
 };

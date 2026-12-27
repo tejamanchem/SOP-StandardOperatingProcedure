@@ -1,0 +1,78 @@
+import React from 'react';
+import { TaskInstance } from '../types';
+import { getStatusStyle, formatDueShort } from './mobileTypes';
+import { Camera } from 'lucide-react';
+
+interface Props {
+  task: TaskInstance;
+  onClick: () => void;
+}
+
+export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
+  const meta = getStatusStyle(task.status, task.isOverdue);
+  const total = task.checklistSnapshot?.length || 0;
+  const answers = (task.submission?.checklistAnswers || {}) as Record<string, boolean>;
+  const done = task.checklistSnapshot?.filter((item) => answers[item.id]).length || 0;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const photoCount = task.submission?.photoEvidenceUrls?.length || 0;
+  const dueText = formatDueShort(task.timestamps?.completionDeadline, task.status, task.isOverdue);
+  const overdueHighlight =
+    task.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(task.status);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full text-left bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex active:scale-[0.985] transition-transform"
+    >
+      <div className="w-1.5 shrink-0" style={{ background: meta.bar }} />
+      <div className="flex-1 p-3.5 space-y-2 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-mono text-slate-400 truncate">
+              {task.category} · v{task.sopVersion}
+            </div>
+            <div className="text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">
+              {task.title}
+            </div>
+          </div>
+          <span
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
+            style={{ background: meta.bg, color: meta.text }}
+          >
+            {meta.label}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+          <span className="truncate">
+            {task.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || 'Unassigned'} ·{' '}
+            {task.departmentId?.name || 'Floor'}
+          </span>
+          <span
+            className="font-semibold shrink-0"
+            style={{ color: overdueHighlight ? '#DC2626' : '#475569' }}
+          >
+            {dueText}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5 pt-0.5">
+          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{ width: `${pct}%`, background: meta.bar }}
+            />
+          </div>
+          <span className="text-xs font-semibold text-slate-600 tabular-nums">
+            {done}/{total}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+            <Camera className="w-3 h-3" />
+            {photoCount}
+          </span>
+        </div>
+      </div>
+    </button>
+  );
+};

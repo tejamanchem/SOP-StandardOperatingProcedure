@@ -1,0 +1,254 @@
+import React from 'react';
+import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
+import { resolveAssetUrl } from '../api';
+import { TaskInstance } from '../types';
+import { ROLE_LABELS } from '../auth/roles';
+import { MobileTaskCard } from './MobileTaskCard';
+import { MobileTab, formatDueShort, getInitials } from './mobileTypes';
+import { Bell, Clock, ChevronRight } from 'lucide-react';
+
+interface Props {
+  tasks: TaskInstance[];
+  unreadCount: number;
+  onOpenTab: (tab: MobileTab) => void;
+  onOpenTask: (task: TaskInstance) => void;
+  onToast: (msg: string) => void;
+}
+
+export const MobileHomeScreen: React.FC<Props> = ({
+  tasks,
+  unreadCount,
+  onOpenTab,
+  onOpenTask,
+  onToast,
+}) => {
+  const { user, toggleShift } = useAuth();
+  const { canReview } = usePermissions();
+
+  const shortName = user?.fullName?.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] || 'Team';
+  const roleLabel = user?.role ? ROLE_LABELS[user.role] || user.role : '';
+  const storeName = user?.store?.name || 'All Stores (HQ)';
+  const deptName = user?.department?.name || 'Showroom Operations';
+
+  const submittedTasks = tasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status));
+  const overdueTasks = tasks.filter(
+    (t) => t.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
+  );
+  const activeTasks = tasks.filter((t) =>
+    ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status)
+  );
+  const approvedTasks = tasks.filter((t) => t.status === 'APPROVED');
+  const compliance = tasks.length > 0 ? Math.round((approvedTasks.length / tasks.length) * 100) : 0;
+
+  const stats = canReview
+    ? [
+        { label: 'Total Tasks', value: tasks.length, sub: `${activeTasks.length} active`, color: '#4F46E5', tab: 'tasks' as MobileTab },
+        { label: 'To Approve', value: submittedTasks.length, sub: 'Needs review', color: '#D97706', tab: 'approvals' as MobileTab },
+        { label: 'Overdue', value: overdueTasks.length, sub: 'SLA alert', color: '#DC2626', tab: 'tasks' as MobileTab },
+        { label: 'Compliance', value: `${compliance}%`, sub: `${approvedTasks.length} approved`, color: '#16A34A', tab: 'tasks' as MobileTab },
+      ]
+    : [
+        { label: 'Active Queue', value: activeTasks.length, sub: 'To complete', color: '#4F46E5', tab: 'tasks' as MobileTab },
+        { label: 'Overdue', value: overdueTasks.length, sub: 'Needs action', color: '#DC2626', tab: 'tasks' as MobileTab },
+        { label: 'Submitted', value: submittedTasks.length, sub: 'Under review', color: '#7C3AED', tab: 'tasks' as MobileTab },
+        { label: 'Completed', value: approvedTasks.length, sub: 'Approved', color: '#16A34A', tab: 'tasks' as MobileTab },
+      ];
+
+  const heroTask = overdueTasks[0] || (canReview ? submittedTasks[0] : activeTasks[0]) || tasks[0];
+  const feedTasks = canReview && submittedTasks.length > 0 ? submittedTasks.slice(0, 4) : activeTasks.slice(0, 4);
+  const feedTitle = canReview && submittedTasks.length > 0 ? 'Awaiting Your Sign-Off' : 'Priority Tasks on Shift';
+
+  const handleClockToggle = async () => {
+    const wasIn = user?.currentShift?.isClockedIn;
+    await toggleShift();
+    onToast(wasIn ? 'Shift clocked out' : 'Clocked in for shift!');
+  };
+
+  return (
+    <div className="pb-28">
+      {/* Navy Hero Header */}
+      <div
+        className="px-5 pt-4 pb-8 rounded-b-[30px] text-white mobile-safe-top"
+        style={{ background: 'linear-gradient(155deg, #172554 0%, #1E3A8A 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => onOpenTab('profile')}
+              className="w-11 h-11 rounded-2xl overflow-hidden flex items-center justify-center font-bold text-sm border-2 border-[#F5C451] bg-[#0F172A] text-[#F5C451] shrink-0 shadow-sm"
+            >
+              {user?.avatarUrl ? (
+                <img
+                  src={resolveAssetUrl(user.avatarUrl)}
+                  alt={user.fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials(user?.fullName)
+              )}
+            </button>
+            <div className="min-w-0">
+              <div className="text-xs text-blue-200">Hello, {shortName}</div>
+              <div className="text-sm font-bold leading-tight truncate">{storeName}</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenTab('alerts')}
+            className="relative w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center active:scale-95 shrink-0"
+            aria-label="Open notifications"
+          >
+            <Bell className="w-5 h-5 text-white" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Shift Clock-In Pill */}
+        <div className="mt-4 p-3 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                user?.currentShift?.isClockedIn ? 'bg-emerald-400' : 'bg-slate-400'
+              }`}
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate">
+                {user?.currentShift?.isClockedIn ? 'Shift Active' : 'Off Shift'}
+                {user?.currentShift?.clockInTime && user.currentShift.isClockedIn
+                  ? ` · ${new Date(user.currentShift.clockInTime).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`
+                  : ''}
+              </div>
+              <div className="text-xs text-blue-200 truncate">
+                {roleLabel} · {deptName}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleClockToggle}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform shrink-0"
+            style={{
+              background: user?.currentShift?.isClockedIn ? 'rgba(255,255,255,0.18)' : '#F5C451',
+              color: user?.currentShift?.isClockedIn ? '#FFFFFF' : '#0F172A',
+            }}
+          >
+            {user?.currentShift?.isClockedIn ? 'Clock Out' : 'Clock In'}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-4 -mt-5 space-y-4">
+        {/* 2x2 Stat Grid */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {stats.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={() => onOpenTab(s.tab)}
+              className="text-left bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs active:scale-[0.98] transition-transform"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">{s.label}</span>
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />
+              </div>
+              <div className="text-2xl font-bold mt-1 tracking-tight text-slate-900">
+                {s.value}
+              </div>
+              <div className="text-xs font-medium mt-0.5" style={{ color: s.color }}>
+                {s.sub}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Hero Focus Card */}
+        {heroTask && (
+          <button
+            type="button"
+            onClick={() => {
+              if (canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(heroTask.status)) {
+                onOpenTab('approvals');
+              } else {
+                onOpenTask(heroTask);
+              }
+            }}
+            className="w-full text-left rounded-3xl p-4 text-white active:scale-[0.99] transition-transform shadow-md"
+            style={{
+              background:
+                heroTask.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED'].includes(heroTask.status)
+                  ? 'linear-gradient(135deg, #DC2626, #991B1B)'
+                  : 'linear-gradient(135deg, #4F46E5, #312E81)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20">
+                {heroTask.isOverdue && !['APPROVED', 'SUBMITTED'].includes(heroTask.status)
+                  ? 'SLA Alert'
+                  : canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(heroTask.status)
+                  ? 'Ready for Sign-Off'
+                  : 'Next Up'}
+              </span>
+              <span className="text-xs font-medium opacity-90 flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                {formatDueShort(heroTask.timestamps?.completionDeadline, heroTask.status, heroTask.isOverdue)}
+              </span>
+            </div>
+            <div className="text-base font-bold mt-2.5 leading-snug">{heroTask.title}</div>
+            <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-white/15 text-xs">
+              <span className="opacity-90 truncate pr-2">
+                {heroTask.departmentId?.name || 'Showroom'} ·{' '}
+                {heroTask.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || 'Team'}
+              </span>
+              <span className="font-bold flex items-center gap-0.5 shrink-0">
+                Open <ChevronRight className="w-4 h-4" />
+              </span>
+            </div>
+          </button>
+        )}
+
+        {/* Priority Feed */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-sm font-bold text-slate-900">{feedTitle}</h3>
+            <button
+              type="button"
+              onClick={() => onOpenTab(canReview && submittedTasks.length > 0 ? 'approvals' : 'tasks')}
+              className="text-xs font-semibold text-indigo-600"
+            >
+              See all
+            </button>
+          </div>
+          {feedTasks.length > 0 ? (
+            feedTasks.map((t) => (
+              <MobileTaskCard
+                key={t._id}
+                task={t}
+                onClick={() => {
+                  if (canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)) {
+                    onOpenTab('approvals');
+                  } else {
+                    onOpenTask(t);
+                  }
+                }}
+              />
+            ))
+          ) : (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+              All caught up! No pending tasks right now.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
