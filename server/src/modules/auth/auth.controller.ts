@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { User } from '../../models/User.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { AuthRequest } from '../../middleware/auth.js';
+import { persistUploadedFile } from '../../middleware/upload.js';
 import { UserRole } from '../../auth/roles.js';
 
 function signToken(userId: string): string {
@@ -191,16 +192,16 @@ export async function uploadAvatar(req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    const fileUrl = `/uploads/${req.file.filename}`;
+    const saved = await persistUploadedFile(req.file, req.user?._id);
     const user = await User.findById(req.user?._id);
     if (user) {
-      user.avatarUrl = fileUrl;
+      user.avatarUrl = saved.fileUrl;
       await user.save();
     }
 
     res.json({
       success: true,
-      avatarUrl: fileUrl,
+      avatarUrl: saved.fileUrl,
       message: 'Profile photograph uploaded successfully.',
     });
   } catch (error: any) {

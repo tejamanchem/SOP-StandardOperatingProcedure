@@ -8,6 +8,7 @@ import taskRoutes from './modules/tasks/tasks.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { MediaFile } from './models/MediaFile.js';
 
 export const app = express();
 
@@ -15,8 +16,23 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve evidence photos statically
+// Serve uploaded evidence photos & avatars from MongoDB first (persists across Render restarts),
+// then fall back to local disk for any legacy files.
 const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+app.get('/uploads/:filename', async (req, res, next) => {
+  try {
+    const file = await MediaFile.findOne({ filename: req.params.filename });
+    if (file) {
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(file.data);
+      return;
+    }
+    return next();
+  } catch {
+    return next();
+  }
+});
 app.use('/uploads', express.static(uploadDir));
 
 // Health check

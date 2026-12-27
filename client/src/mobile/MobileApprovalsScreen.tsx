@@ -208,7 +208,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                     setRejectReason('');
                     setRejectOpen(true);
                   }}
-                  className="flex-1 py-3 rounded-2xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700 active:scale-95 disabled:opacity-50"
+                  className="px-3.5 py-3 rounded-2xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700 active:scale-95 disabled:opacity-50"
                 >
                   Reject
                 </button>
@@ -216,9 +216,23 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                   type="button"
                   disabled={busy}
                   onClick={() =>
+                    handleDecision(
+                      current,
+                      'CORRECTION_REQUIRED',
+                      'Please re-check items and re-upload clear photo evidence.'
+                    )
+                  }
+                  className="px-3.5 py-3 rounded-2xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800 active:scale-95 disabled:opacity-50"
+                >
+                  Fix
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
                     handleDecision(current, 'APPROVED', 'Approved via AVANI Mobile App')
                   }
-                  className="flex-[1.6] py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="flex-1 py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-50"
                   style={{ background: '#16A34A' }}
                 >
                   {busy ? (
@@ -226,7 +240,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                   ) : (
                     <Check className="w-4 h-4" strokeWidth={2.5} />
                   )}
-                  <span>Approve &amp; Close</span>
+                  <span>Approve</span>
                 </button>
               </div>
             </div>

@@ -4,6 +4,7 @@ import { Notification, NotificationType } from '../../models/Notification.js';
 import { SOPInstance } from '../../models/SOPInstance.js';
 import { User } from '../../models/User.js';
 import { AuthRequest } from '../../middleware/auth.js';
+import { sendPushToUser } from './push.service.js';
 
 interface CreateNotificationParams {
   recipientUserId: Types.ObjectId | string;
@@ -37,7 +38,7 @@ export async function createNotification(params: CreateNotificationParams) {
         return null;
     }
 
-    return await Notification.create({
+    const created = await Notification.create({
       recipientUserId: params.recipientUserId,
       type: params.type,
       title: params.title,
@@ -47,6 +48,19 @@ export async function createNotification(params: CreateNotificationParams) {
       actionUrl: params.actionUrl,
       deduplicationKey: params.deduplicationKey,
     });
+
+    // Fire optional background FCM push notification (non-blocking)
+    sendPushToUser(params.recipientUserId, {
+      title: params.title,
+      body: params.message,
+      data: {
+        notificationId: String(created._id),
+        type: params.type,
+        taskId: params.relatedEntityId ? String(params.relatedEntityId) : '',
+      },
+    }).catch(() => {});
+
+    return created;
   } catch (error) {
     console.error('Error creating notification:', error);
     return null;
@@ -151,6 +165,36 @@ export async function deleteNotification(req: AuthRequest, res: Response): Promi
     const { id } = req.params;
     await Notification.findOneAndDelete({ _id: id, recipientUserId: req.user?._id });
     res.json({ success: true, message: 'Notification deleted.' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+export async function registerPushToken(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const { token } = req.body;
+    if (!token || typeof token !== 'string' || !token.trim()) {
+      res.status(400).json({ success: false, message: 'Valid push token is required.' });
+      return;
+    }
+    await User.findByIdAndUpdate(req.user?._id, {
+      $addToSet: { pushTokens: token.trim() },
+    });
+    res.json({ success: true, message: 'Push token registered.' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+export async function unregisterPushToken(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const { token } = req.body;
+    if (token && typeof token === 'string') {
+      await User.findByIdAndUpdate(req.user?._id, {
+        $pull: { pushTokens: token.trim() },
+      });
+    }
+    res.json({ success: true, message: 'Push token removed.' });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

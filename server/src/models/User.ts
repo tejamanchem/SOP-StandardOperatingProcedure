@@ -31,6 +31,7 @@ export interface IUser extends Document {
   role: UserRole;
   isActive: boolean;
   maxConcurrentTasks: number;
+  pushTokens?: string[];
   currentShift?: {
     isClockedIn: boolean;
     clockInTime?: Date;
@@ -67,6 +68,7 @@ const UserSchema = new Schema<IUser>(
     },
     isActive: { type: Boolean, default: true },
     maxConcurrentTasks: { type: Number, default: 3 },
+    pushTokens: [{ type: String }],
     currentShift: {
       isClockedIn: { type: Boolean, default: false },
       clockInTime: { type: Date },

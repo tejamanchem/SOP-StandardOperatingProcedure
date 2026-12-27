@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { api, resolveAssetUrl } from '../api';
 import { ROLE_LABELS } from '../auth/roles';
 import { getInitials } from './mobileTypes';
-import { Camera, Lock, LogOut, Loader2 } from 'lucide-react';
+import { Camera, Lock, LogOut, Loader2, Pencil, Trash2, X, Mail, Phone, Briefcase, User as UserIcon } from 'lucide-react';
 
 interface Props {
   onToast: (msg: string) => void;
@@ -13,6 +13,60 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
   const { user, logout, updateUser } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+
+  // Edit Profile Sheet state
+  const [editOpen, setEditOpen] = useState(false);
+  const [fullName, setFullName] = useState(user?.fullName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [jobTitle, setJobTitle] = useState(user?.jobTitle || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
+  const openEditSheet = () => {
+    setFullName(user?.fullName || '');
+    setEmail(user?.email || '');
+    setPhone(user?.phone || '');
+    setJobTitle(user?.jobTitle || '');
+    setProfileError('');
+    setEditOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName.trim()) {
+      setProfileError('Full name is required.');
+      return;
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setProfileError('Enter a valid email address.');
+      return;
+    }
+    setSavingProfile(true);
+    setProfileError('');
+    try {
+      const res = await api.updateProfile({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        jobTitle: jobTitle.trim(),
+      });
+      if (res.success) {
+        updateUser({
+          fullName: res.user?.fullName ?? fullName.trim(),
+          email: res.user?.email ?? email.trim(),
+          phone: res.user?.phone ?? phone.trim(),
+          jobTitle: res.user?.jobTitle ?? jobTitle.trim(),
+        });
+        setEditOpen(false);
+        onToast('Profile updated successfully');
+      }
+    } catch (err: any) {
+      setProfileError(err.message || 'Could not update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const prefs = {
     taskAssigned: user?.notificationPreferences?.taskAssigned ?? true,
@@ -49,6 +103,19 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setUploading(true);
+    try {
+      await api.updateProfile({ avatarUrl: '' });
+      updateUser({ avatarUrl: '' });
+      onToast('Profile photo removed');
+    } catch (err: any) {
+      onToast(err.message || 'Could not remove photo');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -123,9 +190,63 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
         <span className="mt-2 px-3 py-1 rounded-full text-xs font-bold bg-white/15 border border-white/20">
           {roleLabel} · {user?.employeeId}
         </span>
+
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openEditSheet}
+            className="px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 active:scale-95 shadow-sm"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            <span>Edit Profile</span>
+          </button>
+          {user?.avatarUrl && (
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={handleRemoveAvatar}
+              className="px-3 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-semibold flex items-center gap-1 active:scale-95"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Remove Photo</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="px-4 -mt-5 space-y-3.5">
+        {/* Personal Info Summary */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-slate-800">Personal Details</span>
+            <button
+              type="button"
+              onClick={openEditSheet}
+              className="font-semibold text-indigo-600"
+            >
+              Update
+            </button>
+          </div>
+          <div className="space-y-2 text-slate-700">
+            <div className="flex items-center gap-2.5">
+              <UserIcon className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="truncate font-medium">{user?.fullName}</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="truncate">{user?.email}</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="truncate">{user?.phone || 'Add phone number'}</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Briefcase className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="truncate">{user?.jobTitle || roleLabel}</span>
+            </div>
+          </div>
+        </div>
+
         {/* Read-only RBAC Card */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5">
           <div className="flex items-center justify-between">
@@ -152,7 +273,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
 
         {/* Notification Preferences */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-bold text-slate-800 mb-1">Notification Preferences</div>
+          <div className="text-xs font-bold text-slate-800 mb-1">Push &amp; In-App Alerts</div>
           {prefRow('taskAssigned', 'Task Assigned', 'Instant alert on new dispatches')}
           {prefRow('taskDueSoon', 'Due Soon Reminders', '30 min before SLA deadline')}
           {prefRow('taskOverdue', 'Overdue Escalations', 'Critical breach warnings')}
@@ -172,6 +293,101 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
           AVANI SOP Mobile · v1.0.0
         </div>
       </div>
+
+      {/* Edit Profile Bottom Sheet */}
+      {editOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={() => setEditOpen(false)}>
+          <form
+            onSubmit={handleSaveProfile}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 max-h-[88vh] overflow-y-auto mobile-safe-bottom"
+          >
+            <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto" />
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-base font-bold text-slate-900">Edit Profile</div>
+                <div className="text-xs text-slate-500">Role &amp; store access remain admin-managed</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {profileError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {profileError}
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Full Name *</label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Work Email *</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Phone Number</label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Job Title</label>
+              <input
+                type="text"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                placeholder="e.g. Senior Floor Associate"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="flex-1 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="flex-1 py-3 rounded-2xl text-xs font-bold text-white flex items-center justify-center gap-1.5 disabled:opacity-60"
+                style={{ background: '#4F46E5' }}
+              >
+                {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{savingProfile ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

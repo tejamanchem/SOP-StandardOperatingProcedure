@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
+import { usePermissions } from '../hooks/usePermissions';
 import { getStatusStyle, formatDueShort } from './mobileTypes';
 import {
   ChevronLeft,
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, onToast }) => {
+  const { canReview } = usePermissions();
   const draftKey = `avani_draft_${task._id}`;
   const loadDraft = () => {
     try {
@@ -395,14 +397,39 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
 
       {/* Sticky Bottom Action Bar */}
       {!isLocked && (
-        <div className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg mobile-safe-bottom">
+        <div className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-2 shadow-lg mobile-safe-bottom">
           <button
             type="button"
             onClick={saveDraft}
-            className="px-4 py-3 rounded-2xl border border-slate-300 text-xs font-bold text-slate-700 active:scale-95 shrink-0"
+            className="px-3.5 py-3 rounded-2xl border border-slate-300 text-xs font-bold text-slate-700 active:scale-95 shrink-0"
           >
-            Save Draft
+            Save
           </button>
+          {canReview && (
+            <button
+              type="button"
+              disabled={submitting || uploading}
+              onClick={async () => {
+                setSubmitting(true);
+                setError('');
+                try {
+                  await api.manualApproveTask(task._id, 'Completed and approved by Super Admin');
+                  localStorage.removeItem(draftKey);
+                  setStatus('APPROVED');
+                  onToast('Task finished & approved by Super Admin');
+                  onRefresh();
+                } catch (err: any) {
+                  setError(err.message || 'Approval failed');
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              className="px-3.5 py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 shrink-0 disabled:opacity-60"
+              style={{ background: '#16A34A' }}
+            >
+              Finish
+            </button>
+          )}
           <button
             type="button"
             disabled={submitting || uploading}
@@ -411,7 +438,36 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
             style={{ background: '#4F46E5' }}
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Submitting...' : 'Submit for Approval'}</span>
+            <span>{submitting ? 'Submitting...' : 'Submit Task'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Super Admin Finish Action when task is already submitted */}
+      {canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(status) && (
+        <div className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg mobile-safe-bottom">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={async () => {
+              setSubmitting(true);
+              try {
+                await api.reviewTask(task._id, 'APPROVED', 'Approved via AVANI Mobile App');
+                setStatus('APPROVED');
+                onToast('Submission approved & task finished!');
+                onRefresh();
+              } catch (err: any) {
+                setError(err.message || 'Approval failed');
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            className="flex-1 py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60"
+            style={{ background: '#16A34A' }}
+          >
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            <Check className="w-4 h-4" strokeWidth={2.5} />
+            <span>Approve &amp; Finish Task</span>
           </button>
         </div>
       )}

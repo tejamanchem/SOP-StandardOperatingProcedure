@@ -6,6 +6,7 @@ import { Store } from '../../models/Store.js';
 import { Department } from '../../models/Department.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { AuthRequest } from '../../middleware/auth.js';
+import { persistUploadedFile } from '../../middleware/upload.js';
 import { createNotification } from '../notifications/notifications.controller.js';
 import { accessControl } from '../../auth/access-control.js';
 import { UserRole } from '../../auth/roles.js';
@@ -331,7 +332,9 @@ export async function acknowledgeTask(req: AuthRequest, res: Response): Promise<
 export async function submitTask(req: AuthRequest, res: Response): Promise<void> {
   try {
     const { taskId } = req.params;
-    const { checklistResponses, notes, photos } = req.body;
+    const rawChecklist = req.body.checklistAnswers ?? req.body.checklistResponses;
+    const rawPhotos = req.body.photoEvidenceUrls ?? req.body.photos;
+    const rawNotes = req.body.employeeNotes ?? req.body.notes ?? '';
 
     const task = await SOPInstance.findById(taskId);
     if (!task) {
@@ -344,26 +347,28 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    // Update submission details
+    // Update submission details (accepts both frontend and legacy API field names)
     const answersMap = new Map<string, boolean>();
-    if (Array.isArray(checklistResponses)) {
-      checklistResponses.forEach((r: any) => {
-        answersMap.set(r.itemId, Boolean(r.isCompleted));
+    if (Array.isArray(rawChecklist)) {
+      rawChecklist.forEach((r: any) => {
+        if (r?.itemId) answersMap.set(r.itemId, Boolean(r.isCompleted));
       });
-    } else if (checklistResponses && typeof checklistResponses === 'object') {
-      Object.entries(checklistResponses).forEach(([k, v]) => {
+    } else if (rawChecklist && typeof rawChecklist === 'object') {
+      Object.entries(rawChecklist).forEach(([k, v]) => {
         answersMap.set(k, Boolean(v));
       });
     }
 
-    const photoUrls = Array.isArray(photos)
-      ? photos.map((p: any) => (typeof p === 'string' ? p : p.url))
+    const photoUrls = Array.isArray(rawPhotos)
+      ? rawPhotos
+          .map((p: any) => (typeof p === 'string' ? p : p?.url || p?.fileUrl))
+          .filter((u: any): u is string => typeof u === 'string' && u.trim().length > 0)
       : [];
 
     task.submission = {
       checklistAnswers: answersMap,
       photoEvidenceUrls: photoUrls,
-      employeeNotes: notes || '',
+      employeeNotes: typeof rawNotes === 'string' ? rawNotes : '',
     };
 
     task.status = 'SUBMITTED';
@@ -414,12 +419,12 @@ export async function uploadEvidencePhoto(req: AuthRequest, res: Response): Prom
       return;
     }
 
-    const fileUrl = `/uploads/${req.file.filename}`;
+    const saved = await persistUploadedFile(req.file, req.user?._id);
     res.json({
       success: true,
-      fileUrl,
-      fileName: req.file.filename,
-      size: req.file.size,
+      fileUrl: saved.fileUrl,
+      fileName: saved.filename,
+      size: saved.size,
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });

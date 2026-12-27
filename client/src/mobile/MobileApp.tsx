@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { api } from '../api';
 import { NotificationItem, TaskInstance } from '../types';
 import { MobileTab } from './mobileTypes';
+import { initNativeNotifications, notifyNewAlerts } from './nativeNotifications';
 import { MobileLoginScreen } from './MobileLoginScreen';
 import { MobileHomeScreen } from './MobileHomeScreen';
 import { MobileTasksScreen } from './MobileTasksScreen';
@@ -27,6 +28,7 @@ export const MobileApp: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifLoading, setNotifLoading] = useState(false);
   const [toast, setToast] = useState('');
+  const initialNotifSyncRef = useRef(true);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -55,7 +57,10 @@ export const MobileApp: React.FC = () => {
     try {
       const res = await api.getNotifications({ limit: 50 });
       if (res?.success) {
-        setNotifications(res.notifications || []);
+        const list: NotificationItem[] = res.notifications || [];
+        setNotifications(list);
+        await notifyNewAlerts(user.id, list, initialNotifSyncRef.current);
+        initialNotifSyncRef.current = false;
       }
     } catch {
       // ignore transient poll errors
@@ -66,13 +71,30 @@ export const MobileApp: React.FC = () => {
 
   useEffect(() => {
     if (!user) return;
+    initialNotifSyncRef.current = true;
+    initNativeNotifications(async (taskId) => {
+      try {
+        const res = await api.getTaskById(taskId);
+        if (res?.success && res.task) {
+          if (canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(res.task.status)) {
+            setTab('approvals');
+            loadTasks();
+          } else {
+            setExecutingTask(res.task);
+          }
+        }
+      } catch {
+        setTab('alerts');
+      }
+    });
     loadTasks();
     loadNotifications();
     const id = setInterval(() => {
       loadNotifications();
-    }, 20000);
+      loadTasks();
+    }, 10000);
     return () => clearInterval(id);
-  }, [user, loadTasks, loadNotifications]);
+  }, [user, canReview, loadTasks, loadNotifications]);
 
   if (authLoading) {
     return (

@@ -265,6 +265,15 @@ export const api = {
     return handleResponse<any>(res);
   },
 
+  async registerPushToken(token: string) {
+    const res = await fetch(`${API_BASE}/notifications/register-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ token }),
+    });
+    return handleResponse<any>(res);
+  },
+
   // Dashboard
   async getDashboardMetrics() {
     const res = await fetch(`${API_BASE}/dashboard/metrics`, {
