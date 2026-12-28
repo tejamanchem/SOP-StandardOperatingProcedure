@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVANI SOP — Native Mobile App Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(28px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes fadePop {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .anim-slide-up { animation: slideUp 0.24s cubic-bezier(.22,1,.36,1) both; }
+    .anim-push { animation: slideInRight 0.22s cubic-bezier(.22,1,.36,1) both; }
+    .anim-pop { animation: fadePop 0.18s ease-out both; }
+    .phone-shadow {
+      box-shadow:
+        0 28px 60px -18px rgba(15, 23, 42, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 py-6 lg:px-8 lg:py-8 space-y-6">
+
+    <!-- Top Studio Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-[var(--border)]">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            Interactive Prototype · Review Before Build
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">Android APK (Capacitor)</span>
+        </div>
+        <h1 class="text-xl lg:text-2xl font-bold tracking-tight">AVANI SOP — Native Mobile App Design</h1>
+        <p class="text-sm text-[var(--muted-foreground)] max-w-2xl">
+          Dedicated screen-by-screen mobile experience for your APK — completely separate from your existing desktop web dashboard, while sharing the same backend APIs and RBAC rules.
+        </p>
+      </div>
+
+      <!-- Role Switcher -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2 flex flex-col gap-1.5 shrink-0">
+        <div class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Preview as Role</div>
+        <div class="flex flex-wrap gap-1" id="roleSwitcher"></div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+
+      <!-- Left Column: Screen Directory & Design Notes -->
+      <aside class="xl:col-span-4 space-y-4 order-2 xl:order-1">
+        <!-- Quick Jump Screens -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">Mobile Screens</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Tap to preview</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="screenDirectory"></div>
+        </div>
+
+        <!-- Architecture Separation Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">Web vs. Mobile APK Architecture</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            When approved, the app will detect the runtime using <code class="text-xs px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--code-foreground)]">Capacitor.isNativePlatform()</code> — your desktop web dashboard stays untouched.
+          </p>
+          <div class="overflow-hidden rounded-xl border border-[var(--border)] text-xs">
+            <div class="grid grid-cols-3 bg-[var(--background)] font-semibold border-b border-[var(--border)]">
+              <div class="p-2.5">Area</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Web Browser</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Android APK</div>
+            </div>
+            <div class="grid grid-cols-3 border-b border-[var(--border)]">
+              <div class="p-2.5 text-[var(--muted-foreground)]">Navigation</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Left sidebar</div>
+              <div class="p-2.5 border-l border-[var(--border)] font-medium">Material 3 bottom bar</div>
+            </div>
+            <div class="grid grid-cols-3 border-b border-[var(--border)]">
+              <div class="p-2.5 text-[var(--muted-foreground)]">Task list</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Wide data table</div>
+              <div class="p-2.5 border-l border-[var(--border)] font-medium">Stacked swipe cards</div>
+            </div>
+            <div class="grid grid-cols-3 border-b border-[var(--border)]">
+              <div class="p-2.5 text-[var(--muted-foreground)]">Task execution</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Centered modal</div>
+              <div class="p-2.5 border-l border-[var(--border)] font-medium">Full-screen push flow</div>
+            </div>
+            <div class="grid grid-cols-3 border-b border-[var(--border)]">
+              <div class="p-2.5 text-[var(--muted-foreground)]">Dispatch</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Full page form</div>
+              <div class="p-2.5 border-l border-[var(--border)] font-medium">3-step bottom sheet</div>
+            </div>
+            <div class="grid grid-cols-3">
+              <div class="p-2.5 text-[var(--muted-foreground)]">Approvals</div>
+              <div class="p-2.5 border-l border-[var(--border)]">Review table</div>
+              <div class="p-2.5 border-l border-[var(--border)] font-medium">Card review queue</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RBAC Behavior Note -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <h2 class="text-sm font-bold">Role-Adapted Experience</h2>
+          <ul class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:#4F46E5"></span>
+              <span><strong class="text-[var(--foreground)]">Super Admin:</strong> Gets the <strong>Approve</strong> tab (exclusive sign-off), live store KPIs, and <strong>+ Dispatch</strong> FAB (Super Admins excluded from recipients).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:#0D9488"></span>
+              <span><strong class="text-[var(--foreground)]">Store Manager &amp; Supervisor:</strong> See store/team task queues and <strong>+ Dispatch</strong> sheet. Approvals remain locked (read-only notice).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:#D97706"></span>
+              <span><strong class="text-[var(--foreground)]">Employee:</strong> Focused 3-tab shift companion — <strong>Home</strong> (clock-in + priority card), <strong>My Tasks</strong>, <strong>Alerts</strong>, and <strong>Profile</strong>.</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Center/Right Column: Interactive Android Device Frame -->
+      <main class="xl:col-span-8 flex flex-col items-center gap-4 order-1 xl:order-2">
+        <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <span class="font-medium text-[var(--foreground)]" id="activeScreenLabel">Home Screen</span>
+          <span>•</span>
+          <span id="activeRoleHint">Viewing as Super Admin</span>
+          <span>•</span>
+          <span>Tap cards, buttons &amp; tabs inside the phone</span>
+        </div>
+
+        <!-- Realistic Android Device Frame -->
+        <div class="relative w-[372px] max-w-full rounded-[44px] p-[11px] phone-shadow" style="background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);">
+          <!-- Side hardware buttons (decorative) -->
+          <div class="hidden sm:block absolute -right-[3px] top-32 w-[3px] h-14 rounded-r bg-slate-700"></div>
+          <div class="hidden sm:block absolute -right-[3px] top-52 w-[3px] h-24 rounded-r bg-slate-700"></div>
+
+          <!-- Inner Screen Viewport -->
+          <div id="phoneViewport" class="relative w-full h-[760px] rounded-[34px] overflow-hidden flex flex-col" style="background:#F4F6FA; color:#172033; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;">
+
+            <!-- Android Status Bar -->
+            <div id="statusBar" class="h-10 px-5 flex items-center justify-between text-xs font-semibold shrink-0 relative z-30" style="background:#172554; color:#ffffff;">
+              <span>9:41</span>
+              <!-- Punch-hole camera -->
+              <div class="w-3.5 h-3.5 rounded-full bg-slate-950 border border-slate-700 absolute left-1/2 -translate-x-1/2 top-3"></div>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M2 18h3v-4H2v4zm5 0h3v-7H7v7zm5 0h3V8h-3v10zm5 0h3V4h-3v14z"/></svg>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4.9-2.3 1.4 1.4a5 5 0 0 1 7 0l1.4-1.4a7 7 0 0 0-9.8 0zm-3.5-3.5L5 13.6a10 10 0 0 1 14 0l1.4-1.4a12 12 0 0 0-16.8 0z"/></svg>
+                <div class="flex items-center gap-0.5">
+                  <div class="w-5 h-2.5 rounded-sm border border-white/70 p-[1.5px] flex items-center">
+                    <div class="h-full w-4/5 bg-emerald-400 rounded-[1px]"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Screen Content Slot -->
+            <div id="screenContent" class="flex-1 overflow-y-auto no-scrollbar relative"></div>
+
+            <!-- Floating Action Button (Dispatch) -->
+            <button id="dispatchFab" onclick="openDispatchSheet()" title="Dispatch SOP Task"
+              class="hidden absolute right-4 bottom-[86px] z-20 h-13 px-4 py-3 rounded-2xl text-white font-semibold text-xs flex items-center gap-2 shadow-xl active:scale-95 transition-transform"
+              style="background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); box-shadow: 0 10px 25px -5px rgba(79,70,229,0.55);">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Dispatch</span>
+            </button>
+
+            <!-- Material 3 Bottom Navigation Bar -->
+            <nav id="bottomNav" class="shrink-0 bg-white border-t border-slate-200 px-2 pt-2 pb-1 z-20 flex items-center justify-around"></nav>
+
+            <!-- Android Gesture Handle -->
+            <div id="gestureBar" class="h-4 flex items-center justify-center shrink-0 bg-white z-20">
+              <div class="w-28 h-1 rounded-full bg-slate-300"></div>
+            </div>
+
+            <!-- Overlay Layer (Bottom Sheets, Reject Modal, Lightbox, Toast) -->
+            <div id="overlayLayer" class="pointer-events-none absolute inset-0 z-40"></div>
+            <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute left-4 right-4 bottom-24 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg text-center"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Prototype Data ----------
+    const ROLES = {
+      SUPER_ADMIN: {
+        key: 'SUPER_ADMIN', label: 'Super Admin', name: 'Kiran Rao', shortName: 'Kiran',
+        email: 'admin@avani.com', empId: 'AVN-ADM-001', store: 'All Stores (HQ)',
+        dept: 'Executive Ops', initials: 'KR', accent: '#4F46E5', canApprove: true, canDispatch: true,
+        nav: ['home', 'tasks', 'approvals', 'alerts', 'profile'],
+        stats: [
+          { label: 'Active Tasks', value: '24', sub: '+4 today', color: '#4F46E5', bg: '#EEF2FF' },
+          { label: 'To Approve', value: '3', sub: 'Needs review', color: '#D97706', bg: '#FFFBEB' },
+          { label: 'Overdue', value: '2', sub: 'SLA breach', color: '#DC2626', bg: '#FEF2F2' },
+          { label: 'Compliance', value: '91%', sub: 'Flagship avg', color: '#16A34A', bg: '#F0FDF4' },
+        ]
+      },
+      STORE_MANAGER: {
+        key: 'STORE_MANAGER', label: 'Store Manager', name: 'Suresh Reddy', shortName: 'Suresh',
+        email: 'storemanager@avani.com', empId: 'AVN-MGR-001', store: 'Banjara Hills Flagship',
+        dept: 'Showroom Mgmt', initials: 'SR', accent: '#0D9488', canApprove: false, canDispatch: true,
+        nav: ['home', 'tasks', 'alerts', 'profile'],
+        stats: [
+          { label: 'Store Tasks', value: '18', sub: '12 completed', color: '#0D9488', bg: '#F0FDFA' },
+          { label: 'In Progress', value: '4', sub: 'Live on floor', color: '#2563EB', bg: '#EFF6FF' },
+          { label: 'Overdue', value: '1', sub: 'Check billing', color: '#DC2626', bg: '#FEF2F2' },
+          { label: 'Awaiting HQ', value: '2', sub: 'Super Admin', color: '#7C3AED', bg: '#F5F3FF' },
+        ]
+      },
+      FLOOR_SUPERVISOR: {
+        key: 'FLOOR_SUPERVISOR', label: 'Floor Supervisor', name: 'Pooja Sharma', shortName: 'Pooja',
+        email: 'supervisor@avani.com', empId: 'AVN-SUP-001', store: 'Banjara Hills Flagship',
+        dept: "Women's Ethnic & Sarees", initials: 'PS', accent: '#0284C7', canApprove: false, canDispatch: true,
+        nav: ['home', 'tasks', 'alerts', 'profile'],
+        stats: [
+          { label: 'Team Tasks', value: '9', sub: 'Ethnic floor', color: '#0284C7', bg: '#F0F9FF' },
+          { label: 'Due Today', value: '3', sub: 'Before 6 PM', color: '#D97706', bg: '#FFFBEB' },
+          { label: 'Submitted', value: '2', sub: 'HQ reviewing', color: '#7C3AED', bg: '#F5F3FF' },
+          { label: 'Done', value: '4', sub: 'Approved', color: '#16A34A', bg: '#F0FDF4' },
+        ]
+      },
+      EMPLOYEE: {
+        key: 'EMPLOYEE', label: 'Employee', name: 'Anita Deshmukh', shortName: 'Anita',
+        email: 'anita@avani.com', empId: 'AVN-EMP-101', store: 'Banjara Hills Flagship',
+        dept: 'Trial Rooms & Styling', initials: 'AD', accent: '#D97706', canApprove: false, canDispatch: false,
+        nav: ['home', 'tasks', 'alerts', 'profile'],
+        stats: [
+          { label: 'Due Today', value: '3', sub: '1 urgent', color: '#D97706', bg: '#FFFBEB' },
+          { label: 'In Progress', value: '1', sub: '60% done', color: '#2563EB', bg: '#EFF6FF' },
+          { label: 'Submitted', value: '1', sub: 'Under review', color: '#7C3AED', bg: '#F5F3FF' },
+          { label: 'Completed', value: '7', sub: 'This week', color: '#16A34A', bg: '#F0FDF4' },
+        ]
+      }
+    };
+
+    const STATUS_META = {
+      ASSIGNED:    { label: 'Pending',     bg: '#FEF3C7', text: '#92400E', bar: '#F59E0B' },
+      IN_PROGRESS: { label: 'In Progress', bg: '#DBEAFE', text: '#1E40AF', bar: '#2563EB' },
+      SUBMITTED:   { label: 'Submitted',   bg: '#EDE9FE', text: '#5B21B6', bar: '#7C3AED' },
+      OVERDUE:     { label: 'Overdue',     bg: '#FEE2E2', text: '#991B1B', bar: '#DC2626' },
+      APPROVED:    { label: 'Approved',    bg: '#DCFCE7', text: '#166534', bar: '#16A34A' },
+      REJECTED:    { label: 'Rejected',    bg: '#FEE2E2', text: '#991B1B', bar: '#DC2626' },
+    };
+
+    let state = {
+      role: 'SUPER_ADMIN',
+      screen: 'home', // login | home | tasks | execute | approvals | alerts | profile
+      taskFilter: 'ALL',
+      selectedTaskId: 't1',
+      clockedIn: true,
+      dispatchStep: 1,
+      dispatchOpen: false,
+      dispatchSop: 'SOP-OPEN-01',
+      dispatchStaff: 'Anita Deshmukh',
+      rejectSheetOpen: false,
+      rejectReason: '',
+      lightboxPhoto: null,
+      notifPrefs: { assigned: true, dueSoon: true, overdue: true, review: true },
+      tasks: [
+        {
+          id: 't1', code: 'SOP-OPEN-01', title: 'Showroom Morning Opening Readiness',
+          category: 'OPENING', dept: 'Showroom Floor', store: 'Banjara Hills',
+          assignee: 'Anita Deshmukh', priority: 'HIGH', status: 'SUBMITTED',
+          dueText: 'Due 10:00 AM', overdue: false, submittedAt: '12 min ago',
+          notes: 'Spotlights verified on all 3 bays. Entrance glass polished streak-free.',
+          photos: [
+            { label: 'Entrance & Glass', grad: 'linear-gradient(135deg,#172554,#3730A3)', icon: 'door' },
+            { label: 'Spotlight Bay A', grad: 'linear-gradient(135deg,#0D9488,#115E59)', icon: 'bulb' },
+          ],
+          checklist: [
+            { id: 'c1', text: 'Central lighting & spotlight grid operational', req: true, photo: true, done: true },
+            { id: 'c2', text: 'AC set to standard 22°C ambient temperature', req: true, photo: false, done: true },
+            { id: 'c3', text: 'Entrance glass & brass handles streak-free', req: true, photo: true, done: true },
+            { id: 'c4', text: 'Ambient music at 45dB volume level', req: true, photo: false, done: true },
+          ],
+        },
+        {
+          id: 't2', code: 'SOP-TRIAL-01', title: 'Trial Room Hygiene & Garment Recovery',
+          category: 'DAILY OPS', dept: 'Trial Rooms', store: 'Banjara Hills',
+          assignee: 'Anita Deshmukh', priority: 'MEDIUM', status: 'IN_PROGRESS',
+          dueText: '28m left', overdue: false, submittedAt: '',
+          notes: '',
+          photos: [
+            { label: 'Suite 1 Mirror', grad: 'linear-gradient(135deg,#B45309,#78350F)', icon: 'mirror' }
+          ],
+          checklist: [
+            { id: 'c1', text: 'Sanitize mirrors & seating benches', req: true, photo: true, done: true },
+            { id: 'c2', text: 'Clear unpurchased garments back to floor racks', req: true, photo: true, done: true },
+            { id: 'c3', text: 'Check lint rollers, pins & hanger count (6/room)', req: true, photo: false, done: false },
+            { id: 'c4', text: 'Verify lighting & lock latch in suites 1–6', req: false, photo: false, done: false },
+          ],
+        },
+        {
+          id: 't3', code: 'SOP-POS-01', title: 'Billing Counter & POS Peripheral Check',
+          category: 'URGENT', dept: 'Billing & Cash', store: 'Banjara Hills',
+          assignee: 'Priya Iyer', priority: 'CRITICAL', status: 'OVERDUE',
+          dueText: '18m overdue', overdue: true, submittedAt: '',
+          notes: '',
+          photos: [],
+          checklist: [
+            { id: 'c1', text: 'Card terminal settlement & battery > 80%', req: true, photo: true, done: false },
+            { id: 'c2', text: 'Thermal receipt roll backup stocked', req: true, photo: false, done: false },
+            { id: 'c3', text: 'Verify cash float matches opening log', req: true, photo: true, done: false },
+          ],
+        },
+        {
+          id: 't4', code: 'SOP-DISP-01', title: 'Mannequin Styling & Saree Pleating',
+          category: 'VISUAL', dept: "Women's Ethnic", store: 'Banjara Hills',
+          assignee: 'Rahul Verma', priority: 'HIGH', status: 'SUBMITTED',
+          dueText: 'Due 12:30 PM', overdue: false, submittedAt: '26 min ago',
+          notes: 'Festive Kanjeevaram drape aligned on window podiums 1 and 2.',
+          photos: [
+            { label: 'Window Podium 1', grad: 'linear-gradient(135deg,#831843,#BE185D)', icon: 'hanger' },
+          ],
+          checklist: [
+            { id: 'c1', text: 'Pleats steamed & pinned evenly', req: true, photo: true, done: true },
+            { id: 'c2', text: 'Price tags tucked neatly behind drape', req: true, photo: false, done: true },
+            { id: 'c3', text: 'Footwear & jewelry pairings match lookbook', req: true, photo: true, done: true },
+          ],
+        },
+        {
+          id: 't5', code: 'SOP-CLOSE-01', title: 'Night Store Closing & Vault Reconciliation',
+          category: 'CLOSING', dept: 'Showroom Mgmt', store: 'Banjara Hills',
+          assignee: 'Suresh Reddy', priority: 'HIGH', status: 'APPROVED',
+          dueText: 'Approved yesterday', overdue: false, submittedAt: 'Yesterday 9:48 PM',
+          notes: 'All POS registers balanced. Safe sealed and alarm armed.',
+          photos: [
+            { label: 'Vault Seal Log', grad: 'linear-gradient(135deg,#1E3A8A,#172554)', icon: 'shield' }
+          ],
+          checklist: [
+            { id: 'c1', text: 'POS Z-report reconciled with cash count', req: true, photo: true, done: true },
+            { id: 'c2', text: 'All entrance shutters locked & alarmed', req: true, photo: true, done: true },
+          ],
+        },
+      ],
+      notifications: [
+        { id: 'n1', group: 'Today', type: 'SUBMITTED', unread: true, time: '12m ago', taskId: 't1', title: 'Submission Awaiting Approval', msg: 'Anita Deshmukh submitted Showroom Morning Opening Readiness with 2 photos.' },
+        { id: 'n2', group: 'Today', type: 'OVERDUE', unread: true, time: '18m ago', taskId: 't3', title: 'Overdue SLA Alert', msg: 'Billing Counter & POS Peripheral Check crossed its completion deadline.' },
+        { id: 'n3', group: 'Today', type: 'SUBMITTED', unread: true, time: '26m ago', taskId: 't4', title: 'Submission Awaiting Approval', msg: 'Rahul Verma submitted Mannequin Styling & Saree Pleating.' },
+        { id: 'n4', group: 'Earlier', type: 'ASSIGNED', unread: false, time: '2h ago', taskId: 't2', title: 'New Task Assigned', msg: 'Trial Room Hygiene & Garment Recovery was dispatched to Trial Rooms.' },
+        { id: 'n5', group: 'Earlier', type: 'APPROVED', unread: false, time: 'Yesterday', taskId: 't5', title: 'Submission Approved', msg: 'Kiran Rao approved Night Store Closing & Vault Reconciliation.' },
+      ]
+    };
+
+    const SOPS = [
+      { code: 'SOP-OPEN-01', title: 'Morning Opening Readiness', cat: 'OPENING', sla: '30m' },
+      { code: 'SOP-TRIAL-01', title: 'Trial Room Hygiene & Recovery', cat: 'DAILY OPS', sla: '20m' },
+      { code: 'SOP-POS-01', title: 'Billing & POS Check', cat: 'URGENT', sla: '15m' },
+      { code: 'SOP-DISP-01', title: 'Mannequin Styling Uniformity', cat: 'VISUAL', sla: '45m' },
+    ];
+    const STAFF_BY_ROLE = {
+      SUPER_ADMIN: [
+        { name: 'Suresh Reddy', role: 'Store Manager', dept: 'Showroom Mgmt' },
+        { name: 'Pooja Sharma', role: 'Floor Supervisor', dept: "Women's Ethnic" },
+        { name: 'Anita Deshmukh', role: 'Employee', dept: 'Trial Rooms' },
+        { name: 'Rahul Verma', role: 'Employee', dept: "Women's Ethnic" },
+        { name: 'Priya Iyer', role: 'Employee', dept: 'Billing & Cash' },
+      ],
+      STORE_MANAGER: [
+        { name: 'Pooja Sharma', role: 'Floor Supervisor', dept: "Women's Ethnic" },
+        { name: 'Anita Deshmukh', role: 'Employee', dept: 'Trial Rooms' },
+        { name: 'Rahul Verma', role: 'Employee', dept: "Women's Ethnic" },
+        { name: 'Priya Iyer', role: 'Employee', dept: 'Billing & Cash' },
+      ],
+      FLOOR_SUPERVISOR: [
+        { name: 'Rahul Verma', role: 'Employee', dept: "Women's Ethnic" },
+        { name: 'Anita Deshmukh', role: 'Employee', dept: 'Trial Rooms' },
+      ],
+      EMPLOYEE: [],
+    };
+
+    // ---------- Inline Crisp SVG Icons ----------
+    const ICONS = {
+      home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/>',
+      tasks: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 14h7M8.5 17.5h4.5"/>',
+      approvals: '<path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      alerts: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>',
+      back: '<path d="M15 18l-6-6 6-6"/>',
+      camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+      check: '<path d="M20 6L9 17l-5-5"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+      store: '<path d="M3 9l2-5h14l2 5"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+      trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+      x: '<path d="M18 6L6 18M6 6l12 12"/>',
+      chevronRight: '<path d="M9 18l6-6-6-6"/>',
+      photo: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>',
+    };
+    function icon(name, cls = 'w-5 h-5', sw = 2) {
+      return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function setRole(roleKey) {
+      state.role = roleKey;
+      if (state.screen === 'approvals' && !ROLES[roleKey].canApprove) {
+        state.screen = 'home';
+      }
+      state.dispatchOpen = false;
+      state.dispatchStep = 1;
+      state.dispatchStaff = STAFF_BY_ROLE[roleKey][0]?.name || '';
+      render();
+      showToast(`Switched preview to ${ROLES[roleKey].label}`);
+    }
+
+    function go(screen, taskId) {
+      if (taskId) state.selectedTaskId = taskId;
+      state.screen = screen;
+      state.rejectSheetOpen = false;
+      state.lightboxPhoto = null;
+      document.getElementById('screenContent').scrollTop = 0;
+      render();
+    }
+
+    function pendingApprovals() {
+      return state.tasks.filter(t => t.status === 'SUBMITTED');
+    }
+
+    function unreadCount() {
+      return state.notifications.filter(n => n.unread).length;
+    }
+
+    function badgeHtml(status) {
+      const m = STATUS_META[status] || STATUS_META.ASSIGNED;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold shrink-0" style="background:${m.bg};color:${m.text}">${m.label}</span>`;
+    }
+
+    function photoTileHtml(photo, idx, sizeCls = 'h-24', removable = false) {
+      return `
+        <div onclick="openLightbox('${photo.label}', '${photo.grad}')" class="relative ${sizeCls} rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-end p-2.5 text-white shadow-sm active:scale-[0.98] transition-transform" style="background:${photo.grad}">
+          <div class="absolute top-2 left-2 w-7 h-7 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+            ${icon('photo', 'w-3.5 h-3.5')}
+          </div>
+          ${removable ? `<button onclick="event.stopPropagation(); removePhoto(${idx})" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 flex items-center justify-center">${icon('x', 'w-3 h-3')}</button>` : ''}
+          <span class="text-xs font-semibold leading-tight drop-shadow">${photo.label}</span>
+        </div>`;
+    }
+
+    // ---------- Screen Renderers ----------
+    function renderLoginScreen() {
+      return `
+        <div class="min-h-full flex flex-col justify-between px-6 py-10 text-white anim-push" style="background: linear-gradient(165deg, #172554 0%, #0F1A3D 60%, #0B1228 100%);">
+          <div class="pt-6 space-y-5">
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center font-serif text-2xl font-bold shadow-lg" style="background: linear-gradient(135deg,#F5C451,#B8860B); color:#0F172A;">
+              A
+            </div>
+            <div>
+              <div class="text-xs tracking-[0.22em] font-semibold uppercase" style="color:#F5C451;">AVANI Retail</div>
+              <h2 class="text-2xl font-bold mt-1 leading-tight">Store Operations,<br/>in your pocket.</h2>
+              <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                Complete checklists, capture live photo evidence, and sign off showroom SOPs in seconds.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 space-y-3.5 shadow-2xl" style="color:#172033;">
+            <div class="space-y-1">
+              <label class="text-xs font-semibold text-slate-600">Work Email</label>
+              <input value="${ROLES[state.role].email}" readonly class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold text-slate-600">Password</label>
+              <input type="password" value="••••••••" readonly class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium" />
+            </div>
+            <button onclick="go('home')" class="w-full py-3.5 rounded-2xl font-bold text-xs text-white shadow-lg active:scale-[0.98] transition-transform" style="background:#4F46E5;">
+              Sign In to ${ROLES[state.role].label}
+            </button>
+            <div class="flex items-center justify-center gap-1.5 text-xs text-slate-500 pt-1">
+              ${icon('shield', 'w-3.5 h-3.5 text-emerald-600')}
+              <span>Connected securely via HTTPS</span>
+            </div>
+          </div>
+
+          <div class="text-center text-xs text-slate-400">
+            AVANI SOP Android App · v1.0.0
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeScreen() {
+      const r = ROLES[state.role];
+      const approvs = pendingApprovals();
+      const urgentTask = state.tasks.find(t => t.status === 'OVERDUE') || state.tasks.find(t => t.status === 'IN_PROGRESS') || state.tasks[0];
+      const list = state.role === 'SUPER_ADMIN' && approvs.length ? approvs : state.tasks.slice(0, 3);
+      const listTitle = state.role === 'SUPER_ADMIN' ? 'Awaiting Your Sign-Off' : 'Priority Tasks on Shift';
+
+      return `
+        <div class="pb-28 anim-push">
+          <!-- Navy Hero Header -->
+          <div class="px-5 pt-4 pb-8 rounded-b-[30px] text-white" style="background: linear-gradient(155deg, #172554 0%, #1E3A8A 100%);">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <button onclick="go('profile')" class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm border-2 shadow-sm" style="background:#0F172A;border-color:#F5C451;color:#F5C451;">
+                  ${r.initials}
+                </button>
+                <div>
+                  <div class="text-xs text-blue-200">Good morning, ${r.shortName}</div>
+                  <div class="text-sm font-bold leading-tight">${r.store}</div>
+                </div>
+              </div>
+              <button onclick="go('alerts')" class="relative w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center active:scale-95">
+                ${icon('alerts', 'w-5 h-5 text-white')}
+                ${unreadCount() > 0 ? `<span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center text-white">${unreadCount()}</span>` : ''}
+              </button>
+            </div>
+
+            <!-- Shift Clock-In Pill -->
+            <div class="mt-4 p-3 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full ${state.clockedIn ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+                <div>
+                  <div class="text-xs font-semibold">${state.clockedIn ? 'Shift Active · Since 09:28 AM' : 'Off Shift'}</div>
+                  <div class="text-xs text-blue-200">${r.label} · ${r.dept}</div>
+                </div>
+              </div>
+              <button onclick="toggleClock()" class="px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform"
+                style="background:${state.clockedIn ? 'rgba(255,255,255,0.16)' : '#F5C451'}; color:${state.clockedIn ? '#fff' : '#0F172A'}">
+                ${state.clockedIn ? 'Clock Out' : 'Clock In'}
+              </button>
+            </div>
+          </div>
+
+          <div class="px-4 -mt-5 space-y-4">
+            <!-- 2x2 Glanceable Stat Tiles -->
+            <div class="grid grid-cols-2 gap-2.5">
+              ${r.stats.map(s => `
+                <button onclick="go('${s.label === 'To Approve' ? 'approvals' : 'tasks'}')" class="text-left bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm active:scale-[0.98] transition-transform">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-500">${s.label}</span>
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
+                  </div>
+                  <div class="text-2xl font-bold mt-1 tracking-tight" style="color:#172033">${s.value}</div>
+                  <div class="text-xs font-medium mt-0.5" style="color:${s.color}">${s.sub}</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Focus Hero Card -->
+            <div onclick="go('${urgentTask.status === 'SUBMITTED' && r.canApprove ? 'approvals' : 'execute'}', '${urgentTask.id}')"
+              class="rounded-3xl p-4 text-white cursor-pointer active:scale-[0.99] transition-transform shadow-md"
+              style="background:${urgentTask.status === 'OVERDUE' ? 'linear-gradient(135deg,#DC2626,#991B1B)' : 'linear-gradient(135deg,#4F46E5,#312E81)'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20">${urgentTask.status === 'OVERDUE' ? 'SLA Alert' : 'Next Up'}</span>
+                <span class="text-xs font-medium opacity-90 flex items-center gap-1">${icon('clock', 'w-3.5 h-3.5')} ${urgentTask.dueText}</span>
+              </div>
+              <div class="text-base font-bold mt-2.5 leading-snug">${urgentTask.title}</div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/15 text-xs">
+                <span class="opacity-90">${urgentTask.dept} · ${urgentTask.assignee}</span>
+                <span class="font-bold flex items-center gap-0.5">Open ${icon('chevronRight', 'w-4 h-4')}</span>
+              </div>
+            </div>
+
+            <!-- Role Feed -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <h3 class="text-sm font-bold text-slate-900">${listTitle}</h3>
+                <button onclick="go('${state.role === 'SUPER_ADMIN' ? 'approvals' : 'tasks'}')" class="text-xs font-semibold" style="color:#4F46E5">See all</button>
+              </div>
+              ${list.map(t => taskCardHtml(t, state.role === 'SUPER_ADMIN' && t.status === 'SUBMITTED' ? 'approvals' : 'execute')).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function taskCardHtml(t, targetScreen = 'execute') {
+      const m = STATUS_META[t.status] || STATUS_META.ASSIGNED;
+      const done = t.checklist.filter(c => c.done).length;
+      const total = t.checklist.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      return `
+        <button onclick="go('${targetScreen}', '${t.id}')"
+          class="w-full text-left bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex active:scale-[0.99] transition-transform">
+          <div class="w-1.5 shrink-0" style="background:${m.bar}"></div>
+          <div class="flex-1 p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-mono text-slate-400">${t.code} · ${t.category}</div>
+                <div class="text-sm font-bold text-slate-900 leading-snug mt-0.5">${t.title}</div>
+              </div>
+              ${badgeHtml(t.status)}
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>${t.assignee} · ${t.dept}</span>
+              <span class="font-semibold" style="color:${t.status === 'OVERDUE' ? '#DC2626' : '#475569'}">${t.dueText}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%;background:${m.bar}"></div>
+              </div>
+              <span class="text-xs font-semibold text-slate-600 tabular-nums">${done}/${total}</span>
+              <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                ${icon('camera', 'w-3 h-3')} ${t.photos.length}
+              </span>
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderTasksScreen() {
+      const filters = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'OVERDUE', 'APPROVED'];
+      const labels = { ALL: 'All', ASSIGNED: 'Pending', IN_PROGRESS: 'Active', SUBMITTED: 'Submitted', OVERDUE: 'Overdue', APPROVED: 'Done' };
+      const shown = state.tasks.filter(t => state.taskFilter === 'ALL' || t.status === state.taskFilter);
+
+      return `
+        <div class="pb-28 anim-push">
+          <!-- Sticky Mobile App Bar -->
+          <div class="sticky top-0 z-10 px-4 pt-4 pb-3 space-y-3 border-b border-slate-200/80" style="background:#F4F6FA;">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold text-slate-900">${state.role === 'EMPLOYEE' ? 'My Tasks' : 'Task Queue'}</h2>
+              <span class="text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-full">${shown.length} tasks</span>
+            </div>
+            <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 text-slate-400">
+              ${icon('search', 'w-4 h-4')}
+              <span class="text-xs">Search SOP, staff or code...</span>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${filters.map(f => {
+                const active = state.taskFilter === f;
+                return `<button onclick="state.taskFilter='${f}'; render();"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors"
+                  style="background:${active ? '#172554' : '#FFFFFF'}; color:${active ? '#FFFFFF' : '#475569'}; border:1px solid ${active ? '#172554' : '#E2E8F0'}">
+                  ${labels[f]}
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="px-4 pt-3 space-y-2.5">
+            ${shown.length ? shown.map(t => taskCardHtml(t, 'execute')).join('') : `
+              <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500 space-y-1">
+                <div class="font-bold text-slate-700 text-sm">All clear!</div>
+                <div>No tasks in this status right now.</div>
+              </div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExecuteScreen() {
+      const t = state.tasks.find(x => x.id === state.selectedTaskId) || state.tasks[0];
+      const done = t.checklist.filter(c => c.done).length;
+      const pct = Math.round((done / t.checklist.length) * 100);
+      const isLocked = ['SUBMITTED', 'APPROVED'].includes(t.status);
+
+      return `
+        <div class="flex flex-col min-h-full anim-push" style="background:#F4F6FA;">
+          <!-- Push App Bar -->
+          <div class="sticky top-0 z-20 px-3 py-3 flex items-center gap-2 text-white" style="background:#172554;">
+            <button onclick="go('tasks')" class="w-10 h-10 rounded-xl flex items-center justify-center active:bg-white/10">
+              ${icon('back', 'w-5 h-5')}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs text-blue-200 font-mono">${t.code}</div>
+              <div class="text-sm font-bold truncate">${t.title}</div>
+            </div>
+            ${badgeHtml(t.status)}
+          </div>
+
+          <!-- Progress Strip -->
+          <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-700">Checklist progress</span>
+                <span class="font-bold tabular-nums" style="color:#4F46E5">${done}/${t.checklist.length} (${pct}%)</span>
+              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${pct}%;background:#4F46E5"></div>
+              </div>
+            </div>
+            <div class="text-xs font-semibold px-2.5 py-1.5 rounded-xl shrink-0 flex items-center gap-1" style="background:${t.overdue ? '#FEE2E2' : '#EFF6FF'};color:${t.overdue ? '#991B1B' : '#1E40AF'}">
+              ${icon('clock', 'w-3.5 h-3.5')} ${t.dueText}
+            </div>
+          </div>
+
+          <div class="flex-1 px-4 py-4 space-y-4 pb-28">
+            ${isLocked ? `
+              <div class="p-3.5 rounded-2xl text-xs flex items-center gap-2.5 border"
+                style="background:${t.status === 'APPROVED' ? '#F0FDF4' : '#F5F3FF'};border-color:${t.status === 'APPROVED' ? '#BBF7D0' : '#DDD6FE'};color:${t.status === 'APPROVED' ? '#166534' : '#5B21B6'}">
+                ${icon('shield', 'w-4 h-4 shrink-0')}
+                <span>${t.status === 'APPROVED' ? 'Approved & locked by Super Admin.' : 'Submitted — awaiting Super Admin review & sign-off.'}</span>
+              </div>` : ''}
+
+            <!-- Large Touch-Friendly Checklist -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Tap Items to Verify</div>
+              ${t.checklist.map(c => `
+                <button ${isLocked ? 'disabled' : `onclick="toggleChecklist('${t.id}','${c.id}')"`}
+                  class="w-full text-left bg-white rounded-2xl p-3.5 border flex items-center gap-3 active:scale-[0.99] transition-all"
+                  style="border-color:${c.done ? '#86EFAC' : '#E2E8F0'}; background:${c.done ? '#F0FDF4' : '#FFFFFF'}">
+                  <div class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border-2 transition-colors"
+                    style="background:${c.done ? '#16A34A' : '#FFFFFF'}; border-color:${c.done ? '#16A34A' : '#CBD5E1'}; color:#FFFFFF">
+                    ${c.done ? icon('check', 'w-4 h-4', 3) : ''}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-semibold leading-snug ${c.done ? 'line-through text-slate-500' : 'text-slate-900'}">${c.text}</div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      ${c.req ? `<span class="text-xs font-medium text-rose-600">Required</span>` : `<span class="text-xs text-slate-400">Optional</span>`}
+                      ${c.photo ? `<span class="text-xs font-medium text-indigo-600 flex items-center gap-0.5">· ${icon('camera', 'w-3 h-3')} Photo</span>` : ''}
+                    </div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Evidence Photo Capture Grid -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Photo Evidence</span>
+                <span class="text-xs font-semibold text-slate-500">${t.photos.length} attached</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${t.photos.map((p, idx) => photoTileHtml(p, idx, 'h-24', !isLocked)).join('')}
+                ${!isLocked ? `
+                  <button onclick="simulateCapture('${t.id}')"
+                    class="h-24 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/70 flex flex-col items-center justify-center gap-1 text-indigo-700 active:scale-95 transition-transform">
+                    ${icon('camera', 'w-6 h-6')}
+                    <span class="text-xs font-bold">Capture Photo</span>
+                  </button>` : ''}
+              </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Floor Notes</label>
+              <textarea ${isLocked ? 'readonly' : ''} rows="2" placeholder="Add any issue or stock remark..."
+                class="w-full bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-800 focus:outline-none focus:border-indigo-500">${t.notes}</textarea>
+            </div>
+          </div>
+
+          <!-- Sticky Native Bottom Action Bar -->
+          ${!isLocked ? `
+            <div class="sticky bottom-0 z-20 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-2.5 shadow-lg">
+              <button onclick="showToast('Progress saved locally')" class="px-4 py-3 rounded-2xl border border-slate-300 text-xs font-bold text-slate-700 active:scale-95">
+                Save Draft
+              </button>
+              <button onclick="submitTask('${t.id}')" class="flex-1 py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 transition-transform" style="background:#4F46E5;">
+                Submit for Approval
+              </button>
+            </div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderApprovalsScreen() {
+      const queue = pendingApprovals();
+      const canApprove = ROLES[state.role].canApprove;
+      const current = queue[0];
+
+      return `
+        <div class="pb-28 anim-push">
+          <div class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-slate-200/80" style="background:#F4F6FA;">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Approval Queue</h2>
+              <div class="text-xs text-slate-500">${queue.length} submission${queue.length === 1 ? '' : 's'} waiting for sign-off</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold" style="background:#EEF2FF;color:#4F46E5;">Super Admin</span>
+          </div>
+
+          <div class="px-4 pt-4 space-y-4">
+            ${!canApprove ? `
+              <div class="bg-white rounded-3xl border border-amber-200 p-6 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">${icon('lock', 'w-6 h-6')}</div>
+                <div class="font-bold text-sm text-slate-900">Executive Authority Only</div>
+                <p class="text-xs text-slate-500 leading-relaxed">Only Super Admin can approve, reject, or request resubmission for task evidence.</p>
+              </div>` : !current ? `
+              <div class="bg-white rounded-3xl border border-emerald-200 p-8 text-center space-y-2 shadow-sm">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">${icon('check', 'w-7 h-7', 2.5)}</div>
+                <div class="font-bold text-base text-slate-900">All Caught Up!</div>
+                <p class="text-xs text-slate-500">Every submitted SOP task has been reviewed and signed off.</p>
+                <button onclick="go('home')" class="mt-2 px-5 py-2.5 rounded-2xl text-xs font-bold text-white" style="background:#172554;">Back to Home</button>
+              </div>` : `
+              <!-- Active Review Card -->
+              <div class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden anim-pop">
+                <div class="p-4 border-b border-slate-100 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">${current.code}</span>
+                    <span class="text-xs text-slate-500">${current.submittedAt}</span>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900 leading-snug">${current.title}</h3>
+                  <div class="flex items-center gap-2 text-xs text-slate-600">
+                    <span class="w-6 h-6 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-[11px]">${current.assignee.split(' ').map(w=>w[0]).join('')}</span>
+                    <span class="font-semibold">${current.assignee}</span>
+                    <span class="text-slate-400">·</span>
+                    <span>${current.dept}</span>
+                  </div>
+                </div>
+
+                <!-- Photo Carousel / Grid -->
+                <div class="p-4 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-slate-700">Photo Evidence (tap to zoom)</span>
+                    <span class="text-slate-500">${current.photos.length} photos</span>
+                  </div>
+                  <div class="grid ${current.photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                    ${current.photos.map((p, i) => photoTileHtml(p, i, 'h-32')).join('')}
+                  </div>
+                </div>
+
+                <!-- Checklist Summary -->
+                <div class="px-4 pb-3 space-y-1.5">
+                  <div class="text-xs font-bold text-slate-700">Checklist Verification (${current.checklist.filter(c=>c.done).length}/${current.checklist.length})</div>
+                  ${current.checklist.map(c => `
+                    <div class="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 rounded-xl px-3 py-2">
+                      <span class="text-emerald-600">${icon('check', 'w-3.5 h-3.5', 2.5)}</span>
+                      <span class="flex-1">${c.text}</span>
+                    </div>`).join('')}
+                </div>
+
+                ${current.notes ? `
+                  <div class="mx-4 mb-4 p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-slate-700 italic">
+                    "${current.notes}"
+                  </div>` : ''}
+
+                <!-- Decision Action Bar -->
+                <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center gap-2">
+                  <button onclick="openRejectSheet('${current.id}')" class="flex-1 py-3 rounded-2xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700 active:scale-95">
+                    Reject
+                  </button>
+                  <button onclick="approveTask('${current.id}')" class="flex-[1.6] py-3 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 flex items-center justify-center gap-1.5" style="background:#16A34A;">
+                    ${icon('check', 'w-4 h-4', 2.5)} Approve &amp; Close
+                  </button>
+                </div>
+              </div>
+
+              ${queue.length > 1 ? `
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">Up Next in Queue</div>
+                ${queue.slice(1).map(q => taskCardHtml(q, 'approvals')).join('')}` : ''}
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAlertsScreen() {
+      const groups = ['Today', 'Earlier'];
+      const iconStyle = {
+        SUBMITTED: { bg: '#EDE9FE', fg: '#6D28D9', ic: 'approvals' },
+        OVERDUE:   { bg: '#FEE2E2', fg: '#B91C1C', ic: 'clock' },
+        ASSIGNED:  { bg: '#DBEAFE', fg: '#1D4ED8', ic: 'tasks' },
+        APPROVED:  { bg: '#DCFCE7', fg: '#15803D', ic: 'check' },
+      };
+
+      return `
+        <div class="pb-28 anim-push">
+          <div class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-slate-200/80" style="background:#F4F6FA;">
+            <h2 class="text-lg font-bold text-slate-900">Alerts</h2>
+            <button onclick="markAllRead()" class="text-xs font-bold" style="color:#4F46E5">Mark all read</button>
+          </div>
+          <div class="px-4 py-3 space-y-4">
+            ${groups.map(g => {
+              const items = state.notifications.filter(n => n.group === g);
+              if (!items.length) return '';
+              return `
+                <div class="space-y-2">
+                  <div class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">${g}</div>
+                  ${items.map(n => {
+                    const st = iconStyle[n.type] || iconStyle.ASSIGNED;
+                    return `
+                      <button onclick="openNotif('${n.id}','${n.taskId}')"
+                        class="w-full text-left bg-white rounded-2xl p-3.5 border flex items-start gap-3 active:scale-[0.99]"
+                        style="border-color:${n.unread ? '#C7D2FE' : '#E2E8F0'}">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${st.bg};color:${st.fg}">
+                          ${icon(st.ic, 'w-5 h-5')}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-900 truncate">${n.title}</span>
+                            <span class="text-xs text-slate-400 shrink-0">${n.time}</span>
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5 leading-snug">${n.msg}</p>
+                        </div>
+                        ${n.unread ? `<span class="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0 mt-1"></span>` : ''}
+                      </button>`;
+                  }).join('')}
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfileScreen() {
+      const r = ROLES[state.role];
+      const prefRow = (key, label, sub) => `
+        <div class="flex items-center justify-between py-2.5 border-b border-slate-100 last:border-b-0">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">${label}</div>
+            <div class="text-xs text-slate-400">${sub}</div>
+          </div>
+          <button onclick="state.notifPrefs['${key}']=!state.notifPrefs['${key}']; render();"
+            class="w-11 h-6 rounded-full p-0.5 transition-colors flex items-center"
+            style="background:${state.notifPrefs[key] ? '#4F46E5' : '#CBD5E1'}; justify-content:${state.notifPrefs[key] ? 'flex-end' : 'flex-start'}">
+            <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+          </button>
+        </div>`;
+
+      return `
+        <div class="pb-28 anim-push">
+          <div class="px-5 pt-5 pb-10 text-white rounded-b-[30px] flex flex-col items-center text-center" style="background: linear-gradient(155deg,#172554,#1E3A8A);">
+            <div class="relative">
+              <div class="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold border-4 shadow-lg" style="background:#0F172A;border-color:#F5C451;color:#F5C451;">
+                ${r.initials}
+              </div>
+              <button onclick="showToast('Photo picker opens (native gallery/camera)')" class="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-indigo-500 border-2 border-white flex items-center justify-center">
+                ${icon('camera', 'w-4 h-4')}
+              </button>
+            </div>
+            <div class="text-base font-bold mt-3">${r.name}</div>
+            <div class="text-xs text-blue-200 mt-0.5">${r.email}</div>
+            <span class="mt-2 px-3 py-1 rounded-full text-xs font-bold bg-white/15 border border-white/20">${r.label} · ${r.empId}</span>
+          </div>
+
+          <div class="px-4 -mt-5 space-y-3.5">
+            <!-- Read-only RBAC Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Assigned Scope</span>
+                <span class="inline-flex items-center gap-1 text-xs text-slate-400">${icon('lock', 'w-3 h-3')} Admin managed</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Store</div>
+                  <div class="font-bold text-slate-800 mt-0.5">${r.store}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Department</div>
+                  <div class="font-bold text-slate-800 mt-0.5">${r.dept}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notification Toggles -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-bold text-slate-800 mb-1">Notification Preferences</div>
+              ${prefRow('assigned', 'Task Assigned', 'Instant alert on new dispatches')}
+              ${prefRow('dueSoon', 'Due Soon Reminders', '30 min before SLA deadline')}
+              ${prefRow('overdue', 'Overdue Escalations', 'Critical breach warnings')}
+              ${prefRow('review', 'Approval Verdicts', 'Approved / rejected feedback')}
+            </div>
+
+            <button onclick="go('login')" class="w-full py-3.5 rounded-2xl bg-white border border-rose-200 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99]">
+              ${icon('logout', 'w-4 h-4')} Sign Out
+            </button>
+            <div class="text-center text-xs text-slate-400 pb-2">AVANI SOP Mobile · v1.0.0 (Build 1)</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- Overlays (Dispatch Sheet, Reject Sheet, Lightbox) ----------
+    function renderOverlays() {
+      const layer = document.getElementById('overlayLayer');
+      if (state.lightboxPhoto) {
+        layer.classList.remove('pointer-events-none');
+        layer.innerHTML = `
+          <div onclick="state.lightboxPhoto=null; render();" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-5 anim-pop">
+            <div class="w-full h-72 rounded-3xl flex flex-col items-center justify-center text-white shadow-2xl gap-2" style="background:${state.lightboxPhoto.grad}">
+              ${icon('photo', 'w-14 h-14 opacity-80')}
+              <div class="text-base font-bold">${state.lightboxPhoto.label}</div>
+              <div class="text-xs opacity-75">Pinch-to-zoom evidence preview</div>
+            </div>
+            <button class="mt-5 px-5 py-2.5 rounded-full bg-white/15 text-white text-xs font-semibold">Tap anywhere to close</button>
+          </div>`;
+        return;
+      }
+
+      if (state.rejectSheetOpen) {
+        layer.classList.remove('pointer-events-none');
+        layer.innerHTML = `
+          <div class="absolute inset-0 bg-black/50 flex items-end" onclick="state.rejectSheetOpen=false; render();">
+            <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 anim-slide-up">
+              <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto"></div>
+              <div class="text-base font-bold text-slate-900">Reject Submission</div>
+              <p class="text-xs text-slate-500">A reason is mandatory and will be sent back to the employee immediately.</p>
+              <textarea id="rejectInput" rows="3" placeholder="e.g. Please re-upload a clearer photo of the entrance bay..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-900 focus:outline-none focus:border-rose-400">${state.rejectReason}</textarea>
+              <div class="flex gap-2 pt-1 pb-2">
+                <button onclick="state.rejectSheetOpen=false; render();" class="flex-1 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700">Cancel</button>
+                <button onclick="confirmReject()" class="flex-1 py-3 rounded-2xl text-xs font-bold text-white" style="background:#DC2626;">Confirm Reject</button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (state.dispatchOpen) {
+        const staff = STAFF_BY_ROLE[state.role];
+        const selectedSop = SOPS.find(s => s.code === state.dispatchSop) || SOPS[0];
+        layer.classList.remove('pointer-events-none');
+        layer.innerHTML = `
+          <div class="absolute inset-0 bg-black/50 flex items-end" onclick="state.dispatchOpen=false; render();">
+            <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-[28px] p-5 space-y-4 max-h-[82%] overflow-y-auto no-scrollbar anim-slide-up">
+              <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto"></div>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-base font-bold text-slate-900">Quick Dispatch</div>
+                  <div class="text-xs text-slate-500">Step ${state.dispatchStep} of 3</div>
+                </div>
+                <button onclick="state.dispatchOpen=false; render();" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">${icon('x', 'w-4 h-4')}</button>
+              </div>
+
+              <!-- Step Indicator -->
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[1,2,3].map(n => `<div class="h-1.5 rounded-full" style="background:${n <= state.dispatchStep ? '#4F46E5' : '#E2E8F0'}"></div>`).join('')}
+              </div>
+
+              ${state.dispatchStep === 1 ? `
+                <div class="space-y-2">
+                  <div class="text-xs font-bold text-slate-700">1. Choose SOP Template</div>
+                  ${SOPS.map(s => `
+                    <button onclick="state.dispatchSop='${s.code}'; render();"
+                      class="w-full text-left p-3 rounded-2xl border flex items-center justify-between"
+                      style="border-color:${state.dispatchSop === s.code ? '#4F46E5' : '#E2E8F0'}; background:${state.dispatchSop === s.code ? '#EEF2FF' : '#FFFFFF'}">
+                      <div>
+                        <div class="text-xs font-bold text-slate-900">${s.title}</div>
+                        <div class="text-xs text-slate-500">${s.code} · SLA ${s.sla}</div>
+                      </div>
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200">${s.cat}</span>
+                    </button>`).join('')}
+                </div>` : state.dispatchStep === 2 ? `
+                <div class="space-y-2">
+                  <div class="text-xs font-bold text-slate-700">2. Select Recipient</div>
+                  <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-1.5">
+                    ${icon('shield', 'w-3.5 h-3.5 shrink-0')}
+                    <span>Super Admin accounts are excluded automatically.</span>
+                  </div>
+                  ${staff.map(u => `
+                    <button onclick="state.dispatchStaff='${u.name}'; render();"
+                      class="w-full text-left p-3 rounded-2xl border flex items-center justify-between"
+                      style="border-color:${state.dispatchStaff === u.name ? '#4F46E5' : '#E2E8F0'}; background:${state.dispatchStaff === u.name ? '#EEF2FF' : '#FFFFFF'}">
+                      <div>
+                        <div class="text-xs font-bold text-slate-900">${u.name}</div>
+                        <div class="text-xs text-slate-500">${u.role} · ${u.dept}</div>
+                      </div>
+                      ${state.dispatchStaff === u.name ? `<span class="text-indigo-600">${icon('check', 'w-4 h-4', 2.5)}</span>` : ''}
+                    </button>`).join('')}
+                </div>` : `
+                <div class="space-y-3">
+                  <div class="text-xs font-bold text-slate-700">3. Confirm &amp; Send</div>
+                  <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">SOP</span><span class="font-bold text-slate-900">${selectedSop.title}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Assigned To</span><span class="font-bold text-slate-900">${state.dispatchStaff}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">SLA Window</span><span class="font-bold text-indigo-700">${selectedSop.sla}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Notify</span><span class="font-bold text-emerald-700">In-App Push Alert</span></div>
+                  </div>
+                </div>`}
+
+              <div class="flex gap-2 pb-2">
+                ${state.dispatchStep > 1 ? `<button onclick="state.dispatchStep--; render();" class="px-4 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700">Back</button>` : ''}
+                <button onclick="advanceDispatch()" class="flex-1 py-3 rounded-2xl text-xs font-bold text-white shadow-md" style="background:#4F46E5;">
+                  ${state.dispatchStep < 3 ? 'Continue' : 'Dispatch Task Now'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      layer.classList.add('pointer-events-none');
+      layer.innerHTML = '';
+    }
+
+    // ---------- Interactive Actions ----------
+    function toggleClock() {
+      state.clockedIn = !state.clockedIn;
+      render();
+      showToast(state.clockedIn ? 'Clocked in for shift!' : 'Shift clocked out');
+    }
+    function toggleChecklist(taskId, itemId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      const c = t.checklist.find(x => x.id === itemId);
+      c.done = !c.done;
+      if (t.status === 'ASSIGNED') t.status = 'IN_PROGRESS';
+      render();
+    }
+    function simulateCapture(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      const palette = ['linear-gradient(135deg,#0F766E,#115E59)', 'linear-gradient(135deg,#4338CA,#312E81)', 'linear-gradient(135deg,#B45309,#92400E)'];
+      t.photos.push({ label: `Live Shot ${t.photos.length + 1}`, grad: palette[t.photos.length % palette.length] });
+      render();
+      showToast('Photo captured from device camera');
+    }
+    function removePhoto(idx) {
+      const t = state.tasks.find(x => x.id === state.selectedTaskId);
+      t.photos.splice(idx, 1);
+      render();
+    }
+    function submitTask(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      const missing = t.checklist.filter(c => c.req && !c.done);
+      if (missing.length) {
+        showToast(`Complete required item: "${missing[0].text.slice(0, 28)}..."`);
+        return;
+      }
+      t.status = 'SUBMITTED';
+      t.submittedAt = 'Just now';
+      render();
+      showToast('Submitted for Super Admin approval!');
+    }
+    function approveTask(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      t.status = 'APPROVED';
+      render();
+      showToast(`Approved "${t.code}"`);
+    }
+    function openRejectSheet(taskId) {
+      state.selectedTaskId = taskId;
+      state.rejectReason = '';
+      state.rejectSheetOpen = true;
+      render();
+    }
+    function confirmReject() {
+      const val = (document.getElementById('rejectInput')?.value || '').trim();
+      if (!val) {
+        showToast('Please enter a rejection reason');
+        return;
+      }
+      const t = state.tasks.find(x => x.id === state.selectedTaskId);
+      t.status = 'REJECTED';
+      t.notes = `Rejected: ${val}`;
+      state.rejectSheetOpen = false;
+      render();
+      showToast(`Rejected "${t.code}" — employee notified`);
+    }
+    function openLightbox(label, grad) {
+      state.lightboxPhoto = { label, grad };
+      render();
+    }
+    function openDispatchSheet() {
+      state.dispatchStep = 1;
+      state.dispatchOpen = true;
+      render();
+    }
+    function advanceDispatch() {
+      if (state.dispatchStep < 3) {
+        state.dispatchStep++;
+        render();
+        return;
+      }
+      const sop = SOPS.find(s => s.code === state.dispatchSop);
+      state.tasks.unshift({
+        id: 't' + Date.now(), code: sop.code, title: sop.title, category: sop.cat,
+        dept: 'Showroom Floor', store: 'Banjara Hills', assignee: state.dispatchStaff,
+        priority: 'HIGH', status: 'ASSIGNED', dueText: `Due in ${sop.sla}`, overdue: false,
+        submittedAt: '', notes: '', photos: [],
+        checklist: [
+          { id: 'c1', text: 'Verify standard showroom compliance', req: true, photo: true, done: false },
+          { id: 'c2', text: 'Upload clear photographic evidence', req: true, photo: true, done: false },
+        ]
+      });
+      state.dispatchOpen = false;
+      state.dispatchStep = 1;
+      state.screen = 'tasks';
+      state.taskFilter = 'ASSIGNED';
+      render();
+      showToast(`Dispatched to ${state.dispatchStaff}`);
+    }
+    function markAllRead() {
+      state.notifications.forEach(n => n.unread = false);
+      render();
+      showToast('All alerts marked read');
+    }
+    function openNotif(notifId, taskId) {
+      const n = state.notifications.find(x => x.id === notifId);
+      if (n) n.unread = false;
+      const t = state.tasks.find(x => x.id === taskId);
+      go(t && t.status === 'SUBMITTED' && ROLES[state.role].canApprove ? 'approvals' : 'execute', taskId);
+    }
+
+    // ---------- Chrome & Master Render ----------
+    function renderRoleSwitcher() {
+      const box = document.getElementById('roleSwitcher');
+      box.innerHTML = Object.values(ROLES).map(r => {
+        const active = state.role === r.key;
+        return `<button onclick="setRole('${r.key}')"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border"
+          style="background:${active ? r.accent : 'transparent'}; color:${active ? '#FFFFFF' : 'var(--foreground)'}; border-color:${active ? r.accent : 'var(--border)'}">
+          ${r.label}
+        </button>`;
+      }).join('');
+    }
+
+    function renderDirectory() {
+      const items = [
+        { id: 'login', name: 'Sign In', sub: 'Splash & Auth' },
+        { id: 'home', name: 'Shift Home', sub: 'KPIs & Hero' },
+        { id: 'tasks', name: 'Task Queue', sub: 'Filter Chips' },
+        { id: 'execute', name: 'Execute SOP', sub: 'Checklist & Cam' },
+        { id: 'approvals', name: 'Approvals', sub: 'Admin Sign-Off' },
+        { id: 'alerts', name: 'Alerts', sub: 'Grouped Feed' },
+        { id: 'profile', name: 'Profile', sub: 'Settings & Role' },
+        { id: 'dispatch', name: 'Dispatch Sheet', sub: '3-Step Wizard', action: 'openDispatchSheet()' },
+      ];
+      document.getElementById('screenDirectory').innerHTML = items.map(it => {
+        const active = !state.dispatchOpen && state.screen === it.id || (it.id === 'dispatch' && state.dispatchOpen);
+        const disabled = it.id === 'dispatch' && !ROLES[state.role].canDispatch;
+        return `<button ${disabled ? 'disabled' : `onclick="${it.action || `go('${it.id}')`}"`}
+          class="text-left p-2.5 rounded-xl border transition-all ${disabled ? 'opacity-40 cursor-not-allowed' : ''}"
+          style="background:${active ? 'var(--background)' : 'transparent'}; border-color:${active ? 'var(--primary)' : 'var(--border)'}">
+          <div class="text-xs font-bold">${it.name}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${it.sub}</div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderBottomNav() {
+      const nav = document.getElementById('bottomNav');
+      const gbar = document.getElementById('gestureBar');
+      const fab = document.getElementById('dispatchFab');
+      const hideChrome = state.screen === 'login' || state.screen === 'execute';
+      nav.style.display = hideChrome ? 'none' : 'flex';
+      gbar.style.background = state.screen === 'login' ? '#0B1228' : '#FFFFFF';
+
+      const showFab = ROLES[state.role].canDispatch && (state.screen === 'home' || state.screen === 'tasks');
+      fab.classList.toggle('hidden', !showFab);
+
+      const meta = {
+        home:      { label: 'Home',    ic: 'home' },
+        tasks:     { label: 'Tasks',   ic: 'tasks' },
+        approvals: { label: 'Approve', ic: 'approvals', badge: pendingApprovals().length },
+        alerts:    { label: 'Alerts',  ic: 'alerts', badge: unreadCount() },
+        profile:   { label: 'Profile', ic: 'profile' },
+      };
+
+      nav.innerHTML = ROLES[state.role].nav.map(tab => {
+        const m = meta[tab];
+        const active = state.screen === tab;
+        return `<button onclick="go('${tab}')" class="flex-1 flex flex-col items-center gap-0.5 py-1 active:scale-95 transition-transform">
+          <div class="relative px-3.5 py-1 rounded-full transition-colors" style="background:${active ? '#EEF2FF' : 'transparent'}; color:${active ? '#4F46E5' : '#64748B'}">
+            ${icon(m.ic, 'w-5 h-5', active ? 2.4 : 1.9)}
+            ${m.badge ? `<span class="absolute -top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">${m.badge}</span>` : ''}
+          </div>
+          <span class="text-xs ${active ? 'font-bold' : 'font-medium'}" style="color:${active ? '#172554' : '#64748B'}">${m.label}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function render() {
+      renderRoleSwitcher();
+      renderDirectory();
+
+      const names = {
+        login: 'Sign In Screen', home: 'Shift Home Screen', tasks: 'Task Queue Screen',
+        execute: 'Task Execution Screen', approvals: 'Approval Queue Screen',
+        alerts: 'Alerts Screen', profile: 'Profile & Settings Screen'
+      };
+      document.getElementById('activeScreenLabel').textContent = state.dispatchOpen ? 'Dispatch Bottom Sheet' : names[state.screen];
+      document.getElementById('activeRoleHint').textContent = `Viewing as ${ROLES[state.role].label}`;
+
+      const statusBar = document.getElementById('statusBar');
+      statusBar.style.background = state.screen === 'tasks' || state.screen === 'approvals' || state.screen === 'alerts' ? '#F4F6FA' : '#172554';
+      statusBar.style.color = state.screen === 'tasks' || state.screen === 'approvals' || state.screen === 'alerts' ? '#0F172A' : '#FFFFFF';
+
+      const content = document.getElementById('screenContent');
+      const map = {
+        login: renderLoginScreen, home: renderHomeScreen, tasks: renderTasksScreen,
+        execute: renderExecuteScreen, approvals: renderApprovalsScreen,
+        alerts: renderAlertsScreen, profile: renderProfileScreen
+      };
+      content.innerHTML = map[state.screen]();
+      renderBottomNav();
+      renderOverlays();
+    }
+
+    render();
+  </script>
+</body>
+</html>

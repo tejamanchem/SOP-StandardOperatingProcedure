@@ -1,91 +1,44 @@
-# AVANI Retail SOP Automation and Management Platform
+# AVANI Retail SOP Platform
 
-An intelligent retail operations platform designed specifically for AVANI multi-branch clothing showrooms. Features automated SOP lifecycle management, mobile-first checklist execution, multi-modal photographic evidence capture, AI computer vision verification, multi-tier escalation tracking, and an extensible cloud ERP integration framework.
+A full-stack retail Standard Operating Procedure (SOP) automation and operations platform running as **two tailored client experiences** on top of a single shared API and database:
 
----
-
-## System Architecture
-
-```
-                          ┌────────────────────────────────┐
-                          │   AVANI Retail Operations Hub  │
-                          │   React + TypeScript + Vite    │
-                          └──────────────┬─────────────────┘
-                                         │ REST & WebSockets
-                                         ▼
-                          ┌────────────────────────────────┐
-                          │  Modular Monolith API Gateway  │
-                          │   Node.js / Express / TS       │
-                          └──────┬───────────────┬─────────┘
-                                 │               │
-            ┌────────────────────┼───────────────┼────────────────────┐
-            ▼                    ▼               ▼                    ▼
-   ┌─────────────────┐  ┌─────────────────┐ ┌─────────┐    ┌─────────────────┐
-   │ Task Assignment │  │   AI Vision     │ │ BullMQ  │    │ Pluggable Cloud │
-   │ & Randomizer    │  │  Verification   │ │ Deadlines│   │  ERP Adapter    │
-   │ Engine          │  │  (Rubric-based) │ │ & Queues │   │  (HMAC Webhook) │
-   └────────┬────────┘  └────────┬────────┘ └────┬────┘    └────────┬────────┘
-            │                    │               │                  │
-            └────────────────────┼───────────────┴──────────────────┘
-                                 ▼
-                     ┌───────────────────────┐
-                     │ MongoDB Atlas Cluster │
-                     │ & S3 / Object Storage │
-                     └───────────────────────┘
-```
+- **Desktop Web Dashboard** (Vercel): https://sop-standard-operating-procedure.vercel.app
+- **Mobile UI Preview (Web):** https://sop-standard-operating-procedure.vercel.app/?mode=mobile
+- **Native Android App (APK):** Built via GitHub Actions (`.github/workflows/build-android-apk.yml`) using **Capacitor 9**
+- **Backend API (Render):** Node.js + Express + TypeScript + MongoDB Atlas (`avaniSOP`)
 
 ---
 
-## Quick Start Guide
+## Documentation Index
 
-### 1. Requirements
-- Node.js (v18+)
-- MongoDB running on `mongodb://localhost:27017`
+| Document | Description |
+| :--- | :--- |
+| [System Architecture](./docs/01-system-architecture.md) | Total architecture, Mermaid diagrams, repo layout, CI/CD & env reference |
+| [Frontend Technical Document](./docs/02-frontend-architecture.md) | React/Vite web dashboard, Capacitor Android native screens, notifications & icons |
+| [Backend Technical Document](./docs/03-backend-architecture.md) | Express API, all 9 Mongoose models (incl. `MediaFile`), RBAC engine & reminders |
+| [External Services & Models](./docs/04-external-services-and-models.md) | Active cloud services, AI/LLM status, optional FCM push & ERP integration status |
+| [Business & Functional Document](./docs/05-business-document.md) | Business goals, 4-tier hierarchy, SOP workflows, KPIs & roadmap |
+| [Mobile App Prototype (HTML)](./docs/prototypes/avani_mobile_app_prototype.html) | Interactive native Android prototype (open in browser to explore all screens & roles) |
 
-### 2. Seed Database with Real AVANI Data
-To initialize the organization, flagship store, departments, user roles, SOP library templates, and active sample tasks:
+---
+
+## Quick Local Development
 
 ```bash
-cd server
+# Install dependencies
+npm install --prefix server
+npm install --prefix client
+
+# Configure server/.env (copy from server/.env.example) and seed Atlas/local DB
 npm run seed
+
+# Start backend (http://localhost:5000) and frontend (http://localhost:5173)
+npm run server:dev
+npm run client:dev
 ```
 
-### 3. Start Backend API Server
-```bash
-cd server
-npm run dev
-# Server running at http://localhost:5000 (Health check: http://localhost:5000/health)
-```
-
-### 4. Start Frontend Client
-```bash
-cd client
-npm run dev
-# Client running at http://localhost:5173
-```
-
----
-
-## Instant Demo Personas & Credentials
-
-The platform includes a **1-click Quick Persona Switcher** on both the login screen and the navbar, allowing you to test every workflow across roles seamlessly:
-
-| Persona | Role | Email | Password | Key Responsibilities |
-| :--- | :--- | :--- | :--- | :--- |
-| **Rajesh Varma** | Owner / COO | `coo@avani.com` | `pass123` | Exception analytics, high-risk approvals, compliance rate |
-| **Suresh Reddy** | Store Manager | `storemanager@avani.com` | `pass123` | Floor command, task dispatch, escalations, review desk |
-| **Pooja Sharma** | Floor Supervisor | `supervisor@avani.com` | `pass123` | Ethnic wear & trial room supervision, random audits |
-| **Anita Deshmukh** | Retail Associate | `anita@avani.com` | `pass123` | Mobile checklist, photo capture, AI instant feedback |
-| **Rahul Verma** | Retail Associate | `rahul@avani.com` | `pass123` | Mannequin styling, display pleating uniformity |
-| **Priya Iyer** | Billing Cashier | `priya@avani.com` | `pass123` | Opening POS verification, cash drawer reconciliation |
-| **Kiran Rao** | Super Admin | `admin@avani.com` | `admin123` | Org management, SOP authoring, ERP webhook configs |
-
----
-
-## Initial SOP Library Templates
-- `SOP-OPEN-01`: Showroom Morning Opening Readiness
-- `SOP-TRIAL-01`: Trial Room Hygiene & Garment Recovery
-- `SOP-POS-01`: Billing Counter & POS Peripheral Verification
-- `SOP-DISP-01`: Mannequin Styling & Saree Pleating Uniformity
-- `SOP-RAND-01`: Surprise Cleanliness & Floor Coverage Audit
-- `SOP-CLOSE-01`: Night Store Closing & Cash Vault Reconciliation
+## Build Android APK (No Local Android Studio Required)
+1. Open **GitHub → Actions → Build Android APK → Run workflow**.
+2. Enter your deployed Render HTTPS origin in `api_origin` (no trailing slash, no `/api/v1`).
+3. Leave `allow_cleartext` unchecked (`false`) for production HTTPS builds.
+4. Download the `avani-sop-android-apk` artifact and extract `app-debug.apk`.
