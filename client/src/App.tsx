@@ -22,9 +22,12 @@ import { ProtectedRoute } from './components/access-control/ProtectedRoute';
 import { Permission } from './auth/permissions';
 import { MobileApp } from './mobile/MobileApp';
 import { isMobileApp } from './mobile/useIsMobileApp';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { useLanguage } from './context/LanguageContext';
 
 export const AppContent: React.FC = () => {
   const { user, loading, login } = useAuth();
+  const { t } = useLanguage();
 
   // Navigation & layout state
   const [activePage, setActivePage] = useState<NavigationPage>('analytics');
@@ -143,6 +146,9 @@ export const AppContent: React.FC = () => {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[650px] h-[400px] bg-amber-100/50 blur-[140px] rounded-full pointer-events-none" />
 
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center relative z-10">
+          <div className="flex justify-center mb-5">
+            <LanguageSwitcher variant="light" />
+          </div>
           <div className="inline-block relative mb-4">
             <img
               src="/avani-logo.jpg"
@@ -150,12 +156,12 @@ export const AppContent: React.FC = () => {
               className="w-20 h-20 rounded-full object-cover border-2 border-[#D4AF37] shadow-lg mx-auto"
             />
           </div>
-          <h1 className="text-3xl font-serif tracking-widest text-slate-900 font-bold">AVANI</h1>
+          <h1 className="text-3xl font-serif tracking-widest text-slate-900 font-bold">{t('appName')}</h1>
           <p className="text-xs text-amber-800 font-mono tracking-widest uppercase mt-1 font-semibold">
-            Retail SOP Automation Platform
+            {t('appSubtitle')}
           </p>
           <p className="text-xs text-slate-500 mt-2 max-w-sm mx-auto">
-            Authorized personnel portal for standard operating procedures, task execution, evidence submission & management sign-off.
+            {t('login.webDesc')}
           </p>
         </div>
 

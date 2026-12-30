@@ -680,3 +680,145 @@ export async function manualApproveTask(req: AuthRequest, res: Response): Promis
     res.status(500).json({ success: false, message: error.message });
   }
 }
+
+export async function uploadVoiceNote(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    if (!req.file) {
+      res.status(400).json({ success: false, message: 'No audio file uploaded.' });
+      return;
+    }
+
+    const saved = await persistUploadedFile(req.file, req.user?._id, 'voice');
+    res.json({
+      success: true,
+      fileUrl: saved.fileUrl,
+      fileName: saved.filename,
+      size: saved.size,
+      mimeType: saved.mimeType,
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+export async function addTaskComment(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const { taskId } = req.params;
+    const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+    const voiceUrl = typeof req.body.voiceUrl === 'string' ? req.body.voiceUrl.trim() : '';
+    const voiceDurationSec =
+      typeof req.body.voiceDurationSec === 'number' && Number.isFinite(req.body.voiceDurationSec)
+        ? Math.max(0, Math.round(req.body.voiceDurationSec))
+        : undefined;
+
+    if (!text && !voiceUrl) {
+      res.status(400).json({
+        success: false,
+        message: 'Please provide a comment message or a voice recording.',
+      });
+      return;
+    }
+
+    const task = await SOPInstance.findById(taskId);
+    if (!task) {
+      res.status(404).json({ success: false, message: 'Task not found.' });
+      return;
+    }
+
+    // Scope enforcement: employees may only comment on their own tasks
+    const actor = req.user!;
+    if (
+      actor.role === UserRole.EMPLOYEE &&
+      task.assignedUserId.toString() !== actor._id.toString()
+    ) {
+      res.status(403).json({ success: false, message: 'You are not authorized to comment on this task.' });
+      return;
+    }
+    if (actor.role === UserRole.STORE_MANAGER && actor.storeId && task.storeId.toString() !== actor.storeId.toString()) {
+      res.status(403).json({ success: false, message: 'You cannot comment on tasks outside your store.' });
+      return;
+    }
+    if (
+      (actor.role === UserRole.FLOOR_ASSOCIATE || actor.role === UserRole.FLOOR_SUPERVISOR) &&
+      actor.departmentId &&
+      task.departmentId &&
+      task.departmentId.toString() !== actor.departmentId.toString()
+    ) {
+      res.status(403).json({ success: false, message: 'You cannot comment on tasks outside your department.' });
+      return;
+    }
+
+    const newComment = {
+      authorUserId: actor._id,
+      authorName: actor.fullName,
+      authorRole: actor.role,
+      text,
+      voiceUrl,
+      voiceDurationSec,
+      createdAt: new Date(),
+    };
+
+    if (!task.comments) task.comments = [];
+    task.comments.push(newComment);
+    await task.save();
+
+    const savedComment = task.comments[task.comments.length - 1];
+
+    await AuditLog.create({
+      organizationId: task.organizationId,
+      storeId: task.storeId,
+      actorId: actor._id,
+      actorName: actor.fullName,
+      actorRole: actor.role,
+      action: 'TASK_COMMENT_ADDED',
+      entityType: 'SOP_INSTANCE',
+      entityId: task._id,
+      details: {
+        hasText: Boolean(text),
+        hasVoice: Boolean(voiceUrl),
+        voiceDurationSec,
+      },
+    });
+
+    // Notify the assigned user (if commenter is someone else) or Super Admins (if commenter is the assignee)
+    const isAssignee = task.assignedUserId.toString() === actor._id.toString();
+    const label = voiceUrl && text ? 'comment & voice message' : voiceUrl ? 'voice message' : 'comment';
+
+    if (!isAssignee) {
+      await createNotification({
+        recipientUserId: task.assignedUserId,
+        type: 'TASK_COMMENT',
+        title: `New ${label}: ${task.title}`,
+        message: text
+          ? `${actor.fullName}: "${text.slice(0, 120)}"`
+          : `${actor.fullName} sent a voice message on "${task.title}".`,
+        relatedEntityType: 'TASK',
+        relatedEntityId: task._id,
+        actionUrl: `/tasks/${task._id}`,
+      });
+    } else {
+      const superAdmins = await User.find({ role: UserRole.SUPER_ADMIN, isActive: true });
+      for (const admin of superAdmins) {
+        await createNotification({
+          recipientUserId: admin._id,
+          type: 'TASK_COMMENT',
+          title: `New ${label}: ${task.title}`,
+          message: text
+            ? `${actor.fullName}: "${text.slice(0, 120)}"`
+            : `${actor.fullName} attached a voice message on "${task.title}".`,
+          relatedEntityType: 'TASK',
+          relatedEntityId: task._id,
+          actionUrl: `/tasks/${task._id}`,
+        });
+      }
+    }
+
+    res.status(201).json({
+      success: true,
+      comment: savedComment,
+      comments: task.comments,
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}

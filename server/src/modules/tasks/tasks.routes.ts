@@ -7,13 +7,15 @@ import {
   acknowledgeTask,
   submitTask,
   uploadEvidencePhoto,
+  uploadVoiceNote,
+  addTaskComment,
   reviewTask,
   reassignTask,
   manualApproveTask,
 } from './tasks.controller.js';
 import { authenticate, requirePermission, authorizeRoles } from '../../middleware/auth.js';
 import { Permission } from '../../auth/permissions.js';
-import { upload } from '../../middleware/upload.js';
+import { upload, audioUpload } from '../../middleware/upload.js';
 import { UserRole } from '../../auth/roles.js';
 
 const router = Router();
@@ -42,6 +44,8 @@ router.post(
 router.post('/:taskId/acknowledge', acknowledgeTask);
 router.post('/:taskId/submit', submitTask);
 router.post('/upload-photo', upload.single('photo'), uploadEvidencePhoto);
+router.post('/upload-voice', audioUpload.single('audio'), uploadVoiceNote);
+router.post('/:taskId/comments', addTaskComment);
 
 // Reviews & Manual Approval: EXCLUSIVELY Super Admin
 router.post('/:taskId/review', requirePermission(Permission.APPROVE_SUBMISSION), reviewTask);

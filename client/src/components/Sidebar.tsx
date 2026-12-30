@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { ROLE_LABELS } from '../auth/roles';
+import { useLanguage } from '../context/LanguageContext';
 import { resolveAssetUrl } from '../api';
 import {
   BarChart3,
@@ -54,6 +55,7 @@ export const Sidebar: React.FC<Props> = ({
 }) => {
   const { user, logout } = useAuth();
   const { isSuperAdmin, isStoreManager, isFloorAssociate, isEmployee } = usePermissions();
+  const { t } = useLanguage();
 
   const isExecutive = isSuperAdmin || user?.role === 'OWNER_COO' || user?.role === 'REGIONAL_MANAGER';
 
@@ -64,19 +66,19 @@ export const Sidebar: React.FC<Props> = ({
       items: [
         {
           id: 'analytics' as NavigationPage,
-          label: 'Analytics Dashboard',
+          label: t('nav.analytics'),
           icon: BarChart3,
           visible: isExecutive || isStoreManager,
         },
         {
           id: 'task-monitoring' as NavigationPage,
-          label: isFloorAssociate ? 'Team Task Monitoring' : 'Task Monitoring',
+          label: t('nav.taskMonitoring'),
           icon: CheckSquare,
           visible: isExecutive || isStoreManager || isFloorAssociate,
         },
         {
           id: 'submissions' as NavigationPage,
-          label: isExecutive ? 'Executive Approval Desk' : 'Submissions Desk',
+          label: t('nav.submissions'),
           icon: ClipboardCheck,
           badge: isExecutive && pendingReviewCount > 0 ? pendingReviewCount : undefined,
           badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
@@ -84,7 +86,7 @@ export const Sidebar: React.FC<Props> = ({
         },
         {
           id: 'my-tasks' as NavigationPage,
-          label: 'My Tasks Queue',
+          label: t('nav.myTasks'),
           icon: UserCheck,
           badge: myActiveTasksCount > 0 ? myActiveTasksCount : undefined,
           badgeColor: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
@@ -97,19 +99,19 @@ export const Sidebar: React.FC<Props> = ({
       items: [
         {
           id: 'dispatch' as NavigationPage,
-          label: 'Dispatch SOP Tasks',
+          label: t('nav.dispatch'),
           icon: Send,
           visible: isExecutive || isStoreManager || isFloorAssociate,
         },
         {
           id: 'sop-management' as NavigationPage,
-          label: 'SOP Management',
+          label: t('nav.sopManagement'),
           icon: BookOpen,
           visible: isExecutive || isStoreManager,
         },
         {
           id: 'stores-teams' as NavigationPage,
-          label: 'Stores & Teams',
+          label: t('nav.storesTeams'),
           icon: Building2,
           visible: isExecutive || isStoreManager,
         },
@@ -120,7 +122,7 @@ export const Sidebar: React.FC<Props> = ({
       items: [
         {
           id: 'notifications' as NavigationPage,
-          label: 'Notification Center',
+          label: t('nav.notifications'),
           icon: Bell,
           badge: unreadNotificationCount > 0 ? unreadNotificationCount : undefined,
           badgeColor: 'bg-rose-500 text-white font-bold',
@@ -128,13 +130,13 @@ export const Sidebar: React.FC<Props> = ({
         },
         {
           id: 'integrations' as NavigationPage,
-          label: 'ERP Integrations',
+          label: t('nav.integrations'),
           icon: Cpu,
           visible: isExecutive,
         },
         {
           id: 'settings' as NavigationPage,
-          label: isSuperAdmin ? 'Settings & Governance' : 'Profile & Settings',
+          label: t('nav.settings'),
           icon: Settings,
           visible: true,
         },

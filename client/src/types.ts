@@ -168,6 +168,18 @@ export interface TaskInstance {
     remarks: string;
     reviewedAt: string;
   };
+  comments?: TaskComment[];
+}
+
+export interface TaskComment {
+  _id?: string;
+  authorUserId: string;
+  authorName: string;
+  authorRole: string;
+  text?: string;
+  voiceUrl?: string;
+  voiceDurationSec?: number;
+  createdAt: string;
 }
 
 export interface DashboardMetrics {
@@ -188,7 +200,8 @@ export type NotificationType =
   | 'SUBMISSION_REJECTED'
   | 'RESUBMISSION_REQUESTED'
   | 'TASK_REASSIGNED'
-  | 'TASK_ESCALATED';
+  | 'TASK_ESCALATED'
+  | 'TASK_COMMENT';
 
 export interface NotificationItem {
   _id: string;

@@ -24,13 +24,42 @@ export const upload = multer({
   },
 });
 
+export const audioUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('audio/') || file.mimetype === 'video/webm') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only audio files are permitted for voice comments.'));
+    }
+  },
+});
+
+function inferExtension(file: Express.Multer.File): string {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (ext) return ext;
+  const mt = (file.mimetype || '').toLowerCase();
+  if (mt.includes('png')) return '.png';
+  if (mt.includes('webp')) return '.webp';
+  if (mt.includes('webm')) return '.webm';
+  if (mt.includes('ogg')) return '.ogg';
+  if (mt.includes('mp4') || mt.includes('m4a')) return '.m4a';
+  if (mt.includes('wav')) return '.wav';
+  if (mt.includes('mpeg') || mt.includes('mp3')) return '.mp3';
+  if (mt.includes('aac')) return '.aac';
+  if (mt.startsWith('audio/')) return '.webm';
+  return '.jpg';
+}
+
 export async function persistUploadedFile(
   file: Express.Multer.File,
-  uploadedBy?: Types.ObjectId | string
+  uploadedBy?: Types.ObjectId | string,
+  prefix: 'evidence' | 'voice' = 'evidence'
 ): Promise<{ filename: string; fileUrl: string; size: number; mimeType: string }> {
-  const safeExt = path.extname(file.originalname || '').toLowerCase() || (file.mimetype === 'image/png' ? '.png' : '.jpg');
+  const safeExt = inferExtension(file);
   const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-  const filename = `evidence-${uniqueSuffix}${safeExt}`;
+  const filename = `${prefix}-${uniqueSuffix}${safeExt}`;
 
   await MediaFile.create({
     filename,

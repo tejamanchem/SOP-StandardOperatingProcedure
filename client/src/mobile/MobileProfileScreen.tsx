@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { api, resolveAssetUrl } from '../api';
-import { ROLE_LABELS } from '../auth/roles';
 import { getInitials } from './mobileTypes';
 import { sendTestAlertNotification } from './nativeNotifications';
 import { Camera, Lock, LogOut, Loader2, Pencil, Trash2, X, Mail, Phone, Briefcase, User as UserIcon } from 'lucide-react';
@@ -12,10 +13,10 @@ interface Props {
 
 export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
   const { user, logout, updateUser } = useAuth();
+  const { t } = useLanguage();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  // Edit Profile Sheet state
   const [editOpen, setEditOpen] = useState(false);
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -36,11 +37,11 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setProfileError('Full name is required.');
+      setProfileError(t('profile.nameReq'));
       return;
     }
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setProfileError('Enter a valid email address.');
+      setProfileError(t('profile.validEmail'));
       return;
     }
     setSavingProfile(true);
@@ -60,7 +61,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
           jobTitle: res.user?.jobTitle ?? jobTitle.trim(),
         });
         setEditOpen(false);
-        onToast('Profile updated successfully');
+        onToast(t('profile.updatedToast'));
       }
     } catch (err: any) {
       setProfileError(err.message || 'Could not update profile.');
@@ -82,7 +83,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
     updateUser({ notificationPreferences: next });
     try {
       await api.updateProfile({ notificationPreferences: next });
-      onToast('Preference updated');
+      onToast(t('profile.prefUpdated'));
     } catch (err: any) {
       updateUser({ notificationPreferences: prefs });
       onToast(err.message || 'Could not save preference');
@@ -97,7 +98,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
       const res = await api.uploadAvatar(file);
       if (res.success) {
         updateUser({ avatarUrl: res.avatarUrl });
-        onToast('Profile photo updated');
+        onToast(t('profile.photoUpdated'));
       }
     } catch (err: any) {
       onToast(err.message || 'Upload failed');
@@ -112,7 +113,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
     try {
       await api.updateProfile({ avatarUrl: '' });
       updateUser({ avatarUrl: '' });
-      onToast('Profile photo removed');
+      onToast(t('profile.photoRemoved'));
     } catch (err: any) {
       onToast(err.message || 'Could not remove photo');
     } finally {
@@ -120,7 +121,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
     }
   };
 
-  const roleLabel = user?.role ? ROLE_LABELS[user.role] || user.role : '';
+  const roleLabel = user?.role ? t(`role.${user.role}`, user.role) : '';
 
   const prefRow = (key: keyof typeof prefs, label: string, sub: string) => (
     <div
@@ -139,7 +140,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
           background: prefs[key] ? '#4F46E5' : '#CBD5E1',
           justifyContent: prefs[key] ? 'flex-end' : 'flex-start',
         }}
-        aria-label={`Toggle ${label}`}
+        aria-label={label}
       >
         <span className="w-5 h-5 rounded-full bg-white shadow" />
       </button>
@@ -148,7 +149,6 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
 
   return (
     <div className="pb-28">
-      {/* Header */}
       <div
         className="px-5 pt-6 pb-10 text-white rounded-b-[30px] flex flex-col items-center text-center mobile-safe-top"
         style={{ background: 'linear-gradient(155deg, #172554, #1E3A8A)' }}
@@ -172,19 +172,9 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             className="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-indigo-500 border-2 border-white flex items-center justify-center text-white active:scale-95"
             aria-label="Upload profile photo"
           >
-            {uploading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Camera className="w-4 h-4" />
-            )}
+            {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-4 h-4" />}
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={handleAvatarUpload}
-            className="hidden"
-          />
+          <input ref={fileRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
         </div>
         <div className="text-base font-bold mt-3">{user?.fullName}</div>
         <div className="text-xs text-blue-200 mt-0.5">{user?.email}</div>
@@ -199,7 +189,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             className="px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 active:scale-95 shadow-sm"
           >
             <Pencil className="w-3.5 h-3.5" />
-            <span>Edit Profile</span>
+            <span>{t('profile.editProfile')}</span>
           </button>
           {user?.avatarUrl && (
             <button
@@ -209,23 +199,25 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
               className="px-3 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-semibold flex items-center gap-1 active:scale-95"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Remove Photo</span>
+              <span>{t('profile.removePhoto')}</span>
             </button>
           )}
         </div>
       </div>
 
       <div className="px-4 -mt-5 space-y-3.5">
-        {/* Personal Info Summary */}
+        {/* Language Selector Card */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5">
+          <div className="text-xs font-bold text-slate-800">{t('selectLanguage')}</div>
+          <LanguageSwitcher variant="light" className="w-full justify-between" />
+        </div>
+
+        {/* Personal Info */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-800">Personal Details</span>
-            <button
-              type="button"
-              onClick={openEditSheet}
-              className="font-semibold text-indigo-600"
-            >
-              Update
+            <span className="font-bold text-slate-800">{t('profile.personalDetails')}</span>
+            <button type="button" onClick={openEditSheet} className="font-semibold text-indigo-600">
+              {t('profile.update')}
             </button>
           </div>
           <div className="space-y-2 text-slate-700">
@@ -239,7 +231,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="truncate">{user?.phone || 'Add phone number'}</span>
+              <span className="truncate">{user?.phone || t('profile.addPhone')}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Briefcase className="w-4 h-4 text-slate-400 shrink-0" />
@@ -251,22 +243,22 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
         {/* Read-only RBAC Card */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800">Assigned Scope</span>
+            <span className="text-xs font-bold text-slate-800">{t('profile.assignedScope')}</span>
             <span className="inline-flex items-center gap-1 text-xs text-slate-400">
-              <Lock className="w-3 h-3" /> Admin managed
+              <Lock className="w-3 h-3" /> {t('profile.adminManaged')}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="text-slate-400">Store</div>
+              <div className="text-slate-400">{t('profile.store')}</div>
               <div className="font-bold text-slate-800 mt-0.5 truncate">
-                {user?.store?.name || 'All Stores (HQ)'}
+                {user?.store?.name || t('home.allStores')}
               </div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="text-slate-400">Department</div>
+              <div className="text-slate-400">{t('profile.department')}</div>
               <div className="font-bold text-slate-800 mt-0.5 truncate">
-                {user?.department?.name || 'Showroom Ops'}
+                {user?.department?.name || t('home.showroomOps')}
               </div>
             </div>
           </div>
@@ -275,22 +267,22 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
         {/* Notification Preferences */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <div className="text-xs font-bold text-slate-800">Push &amp; In-App Alerts</div>
+            <div className="text-xs font-bold text-slate-800">{t('profile.pushAlerts')}</div>
             <button
               type="button"
               onClick={() => {
                 sendTestAlertNotification().catch(() => {});
-                onToast('Test alert sent!');
+                onToast(t('profile.testAlertSent'));
               }}
               className="text-xs font-semibold text-indigo-600 active:opacity-70"
             >
-              Test Sound
+              {t('profile.testSound')}
             </button>
           </div>
-          {prefRow('taskAssigned', 'Task Assigned', 'Instant alert on new dispatches')}
-          {prefRow('taskDueSoon', 'Due Soon Reminders', '30 min before SLA deadline')}
-          {prefRow('taskOverdue', 'Overdue Escalations', 'Critical breach warnings')}
-          {prefRow('submissionReviews', 'Approval Verdicts', 'Approved / rejected feedback')}
+          {prefRow('taskAssigned', t('profile.prefAssigned'), t('profile.prefAssignedSub'))}
+          {prefRow('taskDueSoon', t('profile.prefDueSoon'), t('profile.prefDueSoonSub'))}
+          {prefRow('taskOverdue', t('profile.prefOverdue'), t('profile.prefOverdueSub'))}
+          {prefRow('submissionReviews', t('profile.prefReviews'), t('profile.prefReviewsSub'))}
         </div>
 
         <button
@@ -299,15 +291,14 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
           className="w-full py-3.5 rounded-2xl bg-white border border-rose-200 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99]"
         >
           <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
+          <span>{t('login.signOut')}</span>
         </button>
 
         <div className="text-center text-xs text-slate-400 pb-2">
-          AVANI SOP Mobile · v1.0.0
+          {t('appSubtitle')} · v1.0.0
         </div>
       </div>
 
-      {/* Edit Profile Bottom Sheet */}
       {editOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={() => setEditOpen(false)}>
           <form
@@ -318,8 +309,8 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto" />
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-base font-bold text-slate-900">Edit Profile</div>
-                <div className="text-xs text-slate-500">Role &amp; store access remain admin-managed</div>
+                <div className="text-base font-bold text-slate-900">{t('profile.editProfile')}</div>
+                <div className="text-xs text-slate-500">{t('profile.editHint')}</div>
               </div>
               <button
                 type="button"
@@ -337,7 +328,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             )}
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Full Name *</label>
+              <label className="text-xs font-semibold text-slate-700">{t('profile.fullName')}</label>
               <input
                 type="text"
                 required
@@ -348,7 +339,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Work Email *</label>
+              <label className="text-xs font-semibold text-slate-700">{t('profile.workEmail')}</label>
               <input
                 type="email"
                 required
@@ -359,7 +350,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Phone Number</label>
+              <label className="text-xs font-semibold text-slate-700">{t('profile.phone')}</label>
               <input
                 type="tel"
                 value={phone}
@@ -370,12 +361,11 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Job Title</label>
+              <label className="text-xs font-semibold text-slate-700">{t('profile.jobTitle')}</label>
               <input
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="e.g. Senior Floor Associate"
                 className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -386,7 +376,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
                 onClick={() => setEditOpen(false)}
                 className="flex-1 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="submit"
@@ -395,7 +385,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
                 style={{ background: '#4F46E5' }}
               >
                 {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{savingProfile ? 'Saving...' : 'Save Changes'}</span>
+                <span>{savingProfile ? t('saving') : t('saveChanges')}</span>
               </button>
             </div>
           </form>

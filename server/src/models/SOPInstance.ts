@@ -66,6 +66,16 @@ export interface ISOPInstance extends Document {
     remarks: string;
     reviewedAt: Date;
   };
+  comments?: Array<{
+    _id?: Types.ObjectId;
+    authorUserId: Types.ObjectId;
+    authorName: string;
+    authorRole: string;
+    text?: string;
+    voiceUrl?: string;
+    voiceDurationSec?: number;
+    createdAt: Date;
+  }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -144,6 +154,17 @@ const SOPInstanceSchema = new Schema<ISOPInstance>(
       remarks: { type: String },
       reviewedAt: { type: Date },
     },
+    comments: [
+      {
+        authorUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        authorName: { type: String, required: true },
+        authorRole: { type: String, required: true },
+        text: { type: String, default: '' },
+        voiceUrl: { type: String, default: '' },
+        voiceDurationSec: { type: Number },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

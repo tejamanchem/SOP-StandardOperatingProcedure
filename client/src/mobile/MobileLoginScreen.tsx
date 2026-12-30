@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { ShieldCheck, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 
 export const MobileLoginScreen: React.FC = () => {
   const { login } = useAuth();
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -13,7 +16,7 @@ export const MobileLoginScreen: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setError('Please enter your work email and password.');
+      setError(t('login.missingFields'));
       return;
     }
     setSubmitting(true);
@@ -21,7 +24,7 @@ export const MobileLoginScreen: React.FC = () => {
     try {
       await login(email.trim(), password);
     } catch (err: any) {
-      setError(err.message || 'Sign in failed. Please check your credentials.');
+      setError(err.message || t('login.failed'));
     } finally {
       setSubmitting(false);
     }
@@ -29,28 +32,25 @@ export const MobileLoginScreen: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-between px-6 py-10 text-white mobile-safe-top mobile-safe-bottom"
+      className="min-h-screen w-full flex flex-col justify-between px-6 py-8 text-white mobile-safe-top mobile-safe-bottom"
       style={{ background: 'linear-gradient(165deg, #172554 0%, #0F1A3D 60%, #0B1228 100%)' }}
     >
-      <div className="pt-8 space-y-5">
-        <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-[#F5C451] shadow-lg bg-[#0F172A]">
-          <img
-            src="/avani-logo.jpg"
-            alt="AVANI"
-            className="w-full h-full object-cover"
-          />
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#F5C451] shadow-lg bg-[#012728]">
+            <img src="/avani-logo.jpg" alt="AVANI" className="w-full h-full object-cover" />
+          </div>
+          <LanguageSwitcher variant="dark" />
         </div>
         <div>
           <div className="text-xs tracking-[0.22em] font-semibold uppercase text-[#F5C451]">
-            AVANI Retail
+            {t('appName')}
           </div>
-          <h1 className="text-3xl font-bold mt-1.5 leading-tight tracking-tight">
-            Store Operations,
-            <br />
-            in your pocket.
+          <h1 className="text-3xl font-bold mt-1.5 leading-tight tracking-tight whitespace-pre-line">
+            {t('login.tagline')}
           </h1>
           <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
-            Complete SOP checklists, capture live photo evidence, and review showroom compliance anywhere.
+            {t('login.description')}
           </p>
         </div>
       </div>
@@ -67,26 +67,26 @@ export const MobileLoginScreen: React.FC = () => {
         )}
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-600 block">Work Email</label>
+          <label className="text-xs font-semibold text-slate-600 block">{t('login.email')}</label>
           <input
             type="email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@avani.com"
+            placeholder={t('login.emailPlaceholder')}
             className="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 transition-colors"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-600 block">Password</label>
+          <label className="text-xs font-semibold text-slate-600 block">{t('login.password')}</label>
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
+              placeholder={t('login.passwordPlaceholder')}
               className="w-full px-4 py-3.5 pr-12 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 transition-colors"
             />
             <button
@@ -107,17 +107,17 @@ export const MobileLoginScreen: React.FC = () => {
           style={{ background: '#4F46E5' }}
         >
           {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
+          <span>{submitting ? t('login.signingIn') : t('login.signIn')}</span>
         </button>
 
         <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 pt-0.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          <span>Role-based encrypted session</span>
+          <span>{t('login.secureNote')}</span>
         </div>
       </form>
 
       <div className="text-center text-xs text-slate-400">
-        AVANI SOP Mobile App · v1.0.0
+        {t('appSubtitle')} · v1.0.0
       </div>
     </div>
   );

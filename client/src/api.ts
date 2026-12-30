@@ -170,6 +170,29 @@ export const api = {
     return handleResponse<any>(res);
   },
 
+  async uploadVoiceNote(blob: Blob, filename = 'voice-note.webm') {
+    const formData = new FormData();
+    formData.append('audio', blob, filename);
+    const res = await fetch(`${API_BASE}/tasks/upload-voice`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+      body: formData,
+    });
+    return handleResponse<any>(res);
+  },
+
+  async addTaskComment(
+    taskId: string,
+    payload: { text?: string; voiceUrl?: string; voiceDurationSec?: number }
+  ) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<any>(res);
+  },
+
   async reviewTask(taskId: string, decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED', remarks: string) {
     const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
       method: 'POST',

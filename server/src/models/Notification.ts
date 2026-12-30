@@ -9,7 +9,8 @@ export type NotificationType =
   | 'SUBMISSION_REJECTED'
   | 'RESUBMISSION_REQUESTED'
   | 'TASK_REASSIGNED'
-  | 'TASK_ESCALATED';
+  | 'TASK_ESCALATED'
+  | 'TASK_COMMENT';
 
 export interface INotification extends Document {
   recipientUserId: Types.ObjectId;
@@ -41,6 +42,7 @@ const NotificationSchema = new Schema<INotification>(
         'RESUBMISSION_REQUESTED',
         'TASK_REASSIGNED',
         'TASK_ESCALATED',
+        'TASK_COMMENT',
       ],
       required: true,
       index: true,

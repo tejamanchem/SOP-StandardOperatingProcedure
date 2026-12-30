@@ -3,6 +3,7 @@ import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
+import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import {
   ArrowLeft,
   CheckCircle,
@@ -280,6 +281,14 @@ export const SubmissionDetailView: React.FC<Props> = ({
               </p>
             </div>
           )}
+
+          {/* Comments & Voice Messages */}
+          <TaskCommentsPanel
+            taskId={task._id}
+            assignedToName={task.assignedUserId?.fullName}
+            comments={task.comments || []}
+            onCommentsUpdated={(next) => setTask({ ...task, comments: next })}
+          />
         </div>
 
         {/* Right 1 Column: Review Actions & Summary */}

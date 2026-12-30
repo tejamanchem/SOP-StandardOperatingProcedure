@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { SOPDefinition } from '../types';
 import { usePermissions } from '../hooks/usePermissions';
-import { ROLE_LABELS } from '../auth/roles';
+import { useLanguage } from '../context/LanguageContext';
 import { X, Check, ShieldCheck, Loader2 } from 'lucide-react';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 
 export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, onToast }) => {
   const { canAssignTo } = usePermissions();
+  const { t } = useLanguage();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [sops, setSops] = useState<SOPDefinition[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
@@ -61,7 +62,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
         storeId: chosenUser.storeId?._id || chosenUser.storeId,
         departmentId: chosenUser.departmentId?._id || chosenUser.departmentId,
       });
-      onToast(`Dispatched to ${chosenUser.fullName.replace(/\(.*?\)/g, '').trim()}`);
+      onToast(`${t('dispatch.sentToast')} ${chosenUser.fullName.replace(/\(.*?\)/g, '').trim()}`);
       onDispatched();
       onClose();
     } catch (err: any) {
@@ -81,14 +82,16 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
 
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-base font-bold text-slate-900">Quick Dispatch</div>
-            <div className="text-xs text-slate-500">Step {step} of 3</div>
+            <div className="text-base font-bold text-slate-900">{t('dispatch.title')}</div>
+            <div className="text-xs text-slate-500">
+              {t('dispatch.stepOf').replace('{step}', String(step))}
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"
-            aria-label="Close"
+            aria-label={t('close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,11 +109,11 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
 
         {loading ? (
           <div className="py-10 flex items-center justify-center text-xs text-slate-400 gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading SOPs &amp; team...
+            <Loader2 className="w-4 h-4 animate-spin" /> {t('dispatch.loading')}
           </div>
         ) : step === 1 ? (
           <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-700">1. Choose SOP Template</div>
+            <div className="text-xs font-bold text-slate-700">{t('dispatch.step1')}</div>
             {sops.map((s) => {
               const active = s._id === selectedSopId;
               return (
@@ -139,14 +142,14 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
           </div>
         ) : step === 2 ? (
           <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-700">2. Select Recipient</div>
+            <div className="text-xs font-bold text-slate-700">{t('dispatch.step2')}</div>
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Super Admin accounts are excluded automatically.</span>
+              <span>{t('dispatch.superAdminExcluded')}</span>
             </div>
             {staff.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400">
-                No eligible staff available within your scope.
+                {t('dispatch.noEligible')}
               </div>
             ) : (
               staff.map((u) => {
@@ -168,7 +171,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
                         {u.fullName?.replace(/\(.*?\)/g, '').trim()}
                       </div>
                       <div className="text-xs text-slate-500 truncate">
-                        {(ROLE_LABELS as any)[u.role] || u.role}
+                        {t(`role.${u.role}`, u.role)}
                         {u.departmentId?.name ? ` · ${u.departmentId.name}` : ''}
                       </div>
                     </div>
@@ -180,25 +183,25 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="text-xs font-bold text-slate-700">3. Confirm &amp; Dispatch</div>
+            <div className="text-xs font-bold text-slate-700">{t('dispatch.step3')}</div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500 shrink-0">SOP</span>
+                <span className="text-slate-500 shrink-0">{t('dispatch.sop')}</span>
                 <span className="font-bold text-slate-900 text-right">{chosenSop?.title}</span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500 shrink-0">Assigned To</span>
+                <span className="text-slate-500 shrink-0">{t('dispatch.assignedTo')}</span>
                 <span className="font-bold text-slate-900 text-right">
                   {chosenUser?.fullName?.replace(/\(.*?\)/g, '').trim()}
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500 shrink-0">Priority</span>
+                <span className="text-slate-500 shrink-0">{t('dispatch.priority')}</span>
                 <span className="font-bold text-indigo-700">{chosenSop?.priority}</span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500 shrink-0">Alert</span>
-                <span className="font-bold text-emerald-700">In-App Notification Sent</span>
+                <span className="text-slate-500 shrink-0">{t('dispatch.alert')}</span>
+                <span className="font-bold text-emerald-700">{t('dispatch.inAppNotifSent')}</span>
               </div>
             </div>
           </div>
@@ -211,7 +214,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
               onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
               className="px-4 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700"
             >
-              Back
+              {t('back')}
             </button>
           )}
           <button
@@ -225,7 +228,9 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
             style={{ background: '#4F46E5' }}
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{step < 3 ? 'Continue' : submitting ? 'Dispatching...' : 'Dispatch Task Now'}</span>
+            <span>
+              {step < 3 ? t('continue') : submitting ? t('dispatch.dispatching') : t('dispatch.dispatchNow')}
+            </span>
           </button>
         </div>
       </div>

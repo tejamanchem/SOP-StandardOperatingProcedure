@@ -1,7 +1,8 @@
 import React from 'react';
 import { TaskInstance } from '../types';
 import { getStatusStyle, formatDueShort } from './mobileTypes';
-import { Camera } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { Camera, MessageSquare } from 'lucide-react';
 
 interface Props {
   task: TaskInstance;
@@ -9,12 +10,18 @@ interface Props {
 }
 
 export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
+  const { t } = useLanguage();
   const meta = getStatusStyle(task.status, task.isOverdue);
+  const statusKey =
+    task.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW', 'CANCELLED'].includes(task.status)
+      ? 'OVERDUE'
+      : task.status;
   const total = task.checklistSnapshot?.length || 0;
   const answers = (task.submission?.checklistAnswers || {}) as Record<string, boolean>;
   const done = task.checklistSnapshot?.filter((item) => answers[item.id]).length || 0;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   const photoCount = task.submission?.photoEvidenceUrls?.length || 0;
+  const commentCount = task.comments?.length || 0;
   const dueText = formatDueShort(task.timestamps?.completionDeadline, task.status, task.isOverdue);
   const overdueHighlight =
     task.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(task.status);
@@ -40,13 +47,13 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
             className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
             style={{ background: meta.bg, color: meta.text }}
           >
-            {meta.label}
+            {t(`status.${statusKey}`, meta.label)}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
           <span className="truncate">
-            {task.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || 'Unassigned'} ·{' '}
+            {task.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || '—'} ·{' '}
             {task.departmentId?.name || 'Floor'}
           </span>
           <span
@@ -57,7 +64,7 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 pt-0.5">
+        <div className="flex items-center gap-2 pt-0.5">
           <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-all"
@@ -71,6 +78,12 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
             <Camera className="w-3 h-3" />
             {photoCount}
           </span>
+          {commentCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+              <MessageSquare className="w-3 h-3" />
+              {commentCount}
+            </span>
+          )}
         </div>
       </div>
     </button>

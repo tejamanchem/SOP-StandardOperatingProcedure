@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { useLanguage } from '../context/LanguageContext';
 import { api } from '../api';
 import { NotificationItem, TaskInstance } from '../types';
 import { MobileTab } from './mobileTypes';
@@ -18,6 +19,7 @@ import { Home, ClipboardList, ShieldCheck, Bell, User, Plus } from 'lucide-react
 export const MobileApp: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const { canReview, canDispatch, isEmployee } = usePermissions();
+  const { t } = useLanguage();
 
   const [tab, setTab] = useState<MobileTab>('home');
   const [executingTask, setExecutingTask] = useState<TaskInstance | null>(null);
@@ -183,13 +185,13 @@ export const MobileApp: React.FC = () => {
   }
 
   const navItems: Array<{ key: MobileTab; label: string; Icon: any; badge?: number }> = [
-    { key: 'home', label: 'Home', Icon: Home },
-    { key: 'tasks', label: 'Tasks', Icon: ClipboardList },
+    { key: 'home', label: t('nav.home'), Icon: Home },
+    { key: 'tasks', label: t('nav.tasks'), Icon: ClipboardList },
     ...(canReview
-      ? [{ key: 'approvals' as MobileTab, label: 'Approve', Icon: ShieldCheck, badge: pendingApprovalCount }]
+      ? [{ key: 'approvals' as MobileTab, label: t('nav.approve'), Icon: ShieldCheck, badge: pendingApprovalCount }]
       : []),
-    { key: 'alerts', label: 'Alerts', Icon: Bell, badge: unreadCount },
-    { key: 'profile', label: 'Profile', Icon: User },
+    { key: 'alerts', label: t('nav.alerts'), Icon: Bell, badge: unreadCount },
+    { key: 'profile', label: t('nav.profile'), Icon: User },
   ];
 
   const showFab = canDispatch && (tab === 'home' || tab === 'tasks');
@@ -246,7 +248,7 @@ export const MobileApp: React.FC = () => {
           }}
         >
           <Plus className="w-4 h-4" strokeWidth={2.5} />
-          <span>Dispatch</span>
+          <span>{t('dispatch.button')}</span>
         </button>
       )}
 

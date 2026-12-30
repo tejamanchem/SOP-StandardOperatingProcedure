@@ -3,6 +3,7 @@ import { TaskInstance, User } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
+import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import { CountdownTimer } from '../components/CountdownTimer';
 import {
   ArrowLeft,
@@ -436,6 +437,14 @@ export const TaskDetailView: React.FC<Props> = ({
               </div>
             )}
           </div>
+
+          {/* Comments & Voice Messages */}
+          <TaskCommentsPanel
+            taskId={task._id}
+            assignedToName={task.assignedUserId?.fullName}
+            comments={task.comments || []}
+            onCommentsUpdated={(next) => setTask({ ...task, comments: next })}
+          />
         </div>
 
         {/* Right 1 Column: Assignment, Timing, & Activity History */}

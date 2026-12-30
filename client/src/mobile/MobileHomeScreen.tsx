@@ -1,9 +1,10 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { useLanguage } from '../context/LanguageContext';
 import { resolveAssetUrl } from '../api';
 import { TaskInstance } from '../types';
-import { ROLE_LABELS } from '../auth/roles';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { MobileTaskCard } from './MobileTaskCard';
 import { MobileTab, formatDueShort, getInitials } from './mobileTypes';
 import { Bell, Clock, ChevronRight } from 'lucide-react';
@@ -25,54 +26,54 @@ export const MobileHomeScreen: React.FC<Props> = ({
 }) => {
   const { user, toggleShift } = useAuth();
   const { canReview } = usePermissions();
+  const { t } = useLanguage();
 
   const shortName = user?.fullName?.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] || 'Team';
-  const roleLabel = user?.role ? ROLE_LABELS[user.role] || user.role : '';
-  const storeName = user?.store?.name || 'All Stores (HQ)';
-  const deptName = user?.department?.name || 'Showroom Operations';
+  const roleLabel = user?.role ? t(`role.${user.role}`, user.role) : '';
+  const storeName = user?.store?.name || t('home.allStores');
+  const deptName = user?.department?.name || t('home.showroomOps');
 
-  const submittedTasks = tasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status));
+  const submittedTasks = tasks.filter((item) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status));
   const overdueTasks = tasks.filter(
-    (t) => t.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
+    (item) => item.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(item.status)
   );
-  const activeTasks = tasks.filter((t) =>
-    ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status)
+  const activeTasks = tasks.filter((item) =>
+    ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(item.status)
   );
-  const approvedTasks = tasks.filter((t) => t.status === 'APPROVED');
+  const approvedTasks = tasks.filter((item) => item.status === 'APPROVED');
   const compliance = tasks.length > 0 ? Math.round((approvedTasks.length / tasks.length) * 100) : 0;
 
   const stats = canReview
     ? [
-        { label: 'Total Tasks', value: tasks.length, sub: `${activeTasks.length} active`, color: '#4F46E5', tab: 'tasks' as MobileTab },
-        { label: 'To Approve', value: submittedTasks.length, sub: 'Needs review', color: '#D97706', tab: 'approvals' as MobileTab },
-        { label: 'Overdue', value: overdueTasks.length, sub: 'SLA alert', color: '#DC2626', tab: 'tasks' as MobileTab },
-        { label: 'Compliance', value: `${compliance}%`, sub: `${approvedTasks.length} approved`, color: '#16A34A', tab: 'tasks' as MobileTab },
+        { label: t('home.totalTasks'), value: tasks.length, sub: `${activeTasks.length} ${t('home.activeCount')}`, color: '#4F46E5', tab: 'tasks' as MobileTab },
+        { label: t('home.toApprove'), value: submittedTasks.length, sub: t('home.needsReview'), color: '#D97706', tab: 'approvals' as MobileTab },
+        { label: t('home.overdue'), value: overdueTasks.length, sub: t('home.slaAlert'), color: '#DC2626', tab: 'tasks' as MobileTab },
+        { label: t('home.compliance'), value: `${compliance}%`, sub: `${approvedTasks.length} ${t('home.approved').toLowerCase()}`, color: '#16A34A', tab: 'tasks' as MobileTab },
       ]
     : [
-        { label: 'Active Queue', value: activeTasks.length, sub: 'To complete', color: '#4F46E5', tab: 'tasks' as MobileTab },
-        { label: 'Overdue', value: overdueTasks.length, sub: 'Needs action', color: '#DC2626', tab: 'tasks' as MobileTab },
-        { label: 'Submitted', value: submittedTasks.length, sub: 'Under review', color: '#7C3AED', tab: 'tasks' as MobileTab },
-        { label: 'Completed', value: approvedTasks.length, sub: 'Approved', color: '#16A34A', tab: 'tasks' as MobileTab },
+        { label: t('home.activeQueue'), value: activeTasks.length, sub: t('home.toComplete'), color: '#4F46E5', tab: 'tasks' as MobileTab },
+        { label: t('home.overdue'), value: overdueTasks.length, sub: t('home.needsAction'), color: '#DC2626', tab: 'tasks' as MobileTab },
+        { label: t('home.submitted'), value: submittedTasks.length, sub: t('home.underReview'), color: '#7C3AED', tab: 'tasks' as MobileTab },
+        { label: t('home.completed'), value: approvedTasks.length, sub: t('home.approved'), color: '#16A34A', tab: 'tasks' as MobileTab },
       ];
 
   const heroTask = overdueTasks[0] || (canReview ? submittedTasks[0] : activeTasks[0]) || tasks[0];
   const feedTasks = canReview && submittedTasks.length > 0 ? submittedTasks.slice(0, 4) : activeTasks.slice(0, 4);
-  const feedTitle = canReview && submittedTasks.length > 0 ? 'Awaiting Your Sign-Off' : 'Priority Tasks on Shift';
+  const feedTitle = canReview && submittedTasks.length > 0 ? t('home.awaitingSignOff') : t('home.priorityTasks');
 
   const handleClockToggle = async () => {
     const wasIn = user?.currentShift?.isClockedIn;
     await toggleShift();
-    onToast(wasIn ? 'Shift clocked out' : 'Clocked in for shift!');
+    onToast(wasIn ? t('home.clockedOutToast') : t('home.clockedInToast'));
   };
 
   return (
     <div className="pb-28">
-      {/* Navy Hero Header */}
       <div
         className="px-5 pt-4 pb-8 rounded-b-[30px] text-white mobile-safe-top"
         style={{ background: 'linear-gradient(155deg, #172554 0%, #1E3A8A 100%)' }}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -90,28 +91,35 @@ export const MobileHomeScreen: React.FC<Props> = ({
               )}
             </button>
             <div className="min-w-0">
-              <div className="text-xs text-blue-200">Hello, {shortName}</div>
+              <div className="text-xs text-blue-200">{t('hello')}, {shortName}</div>
               <div className="text-sm font-bold leading-tight truncate">{storeName}</div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenTab('alerts')}
-            className="relative w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center active:scale-95 shrink-0"
-            aria-label="Open notifications"
-          >
-            <Bell className="w-5 h-5 text-white" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center text-white">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenTab('alerts')}
+              className="relative w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center active:scale-95"
+              aria-label={t('alerts.title')}
+            >
+              <Bell className="w-5 h-5 text-white" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center text-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Inline Language Switcher Bar */}
+        <div className="mt-3 flex justify-end">
+          <LanguageSwitcher variant="dark" />
         </div>
 
         {/* Shift Clock-In Pill */}
-        <div className="mt-4 p-3 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex items-center justify-between gap-2">
+        <div className="mt-3 p-3 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`w-2.5 h-2.5 rounded-full shrink-0 ${
@@ -120,7 +128,7 @@ export const MobileHomeScreen: React.FC<Props> = ({
             />
             <div className="min-w-0">
               <div className="text-xs font-semibold truncate">
-                {user?.currentShift?.isClockedIn ? 'Shift Active' : 'Off Shift'}
+                {user?.currentShift?.isClockedIn ? t('home.shiftActive') : t('home.offShift')}
                 {user?.currentShift?.clockInTime && user.currentShift.isClockedIn
                   ? ` · ${new Date(user.currentShift.clockInTime).toLocaleTimeString([], {
                       hour: '2-digit',
@@ -142,13 +150,12 @@ export const MobileHomeScreen: React.FC<Props> = ({
               color: user?.currentShift?.isClockedIn ? '#FFFFFF' : '#0F172A',
             }}
           >
-            {user?.currentShift?.isClockedIn ? 'Clock Out' : 'Clock In'}
+            {user?.currentShift?.isClockedIn ? t('home.clockOut') : t('home.clockIn')}
           </button>
         </div>
       </div>
 
       <div className="px-4 -mt-5 space-y-4">
-        {/* 2x2 Stat Grid */}
         <div className="grid grid-cols-2 gap-2.5">
           {stats.map((s) => (
             <button
@@ -171,7 +178,6 @@ export const MobileHomeScreen: React.FC<Props> = ({
           ))}
         </div>
 
-        {/* Hero Focus Card */}
         {heroTask && (
           <button
             type="button"
@@ -193,10 +199,10 @@ export const MobileHomeScreen: React.FC<Props> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20">
                 {heroTask.isOverdue && !['APPROVED', 'SUBMITTED'].includes(heroTask.status)
-                  ? 'SLA Alert'
+                  ? t('home.slaAlert')
                   : canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(heroTask.status)
-                  ? 'Ready for Sign-Off'
-                  : 'Next Up'}
+                  ? t('home.readyForSignOff')
+                  : t('home.nextUp')}
               </span>
               <span className="text-xs font-medium opacity-90 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
@@ -206,17 +212,16 @@ export const MobileHomeScreen: React.FC<Props> = ({
             <div className="text-base font-bold mt-2.5 leading-snug">{heroTask.title}</div>
             <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-white/15 text-xs">
               <span className="opacity-90 truncate pr-2">
-                {heroTask.departmentId?.name || 'Showroom'} ·{' '}
-                {heroTask.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || 'Team'}
+                {heroTask.departmentId?.name || t('home.showroomOps')} ·{' '}
+                {heroTask.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || ''}
               </span>
               <span className="font-bold flex items-center gap-0.5 shrink-0">
-                Open <ChevronRight className="w-4 h-4" />
+                {t('home.open')} <ChevronRight className="w-4 h-4" />
               </span>
             </div>
           </button>
         )}
 
-        {/* Priority Feed */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-sm font-bold text-slate-900">{feedTitle}</h3>
@@ -225,26 +230,26 @@ export const MobileHomeScreen: React.FC<Props> = ({
               onClick={() => onOpenTab(canReview && submittedTasks.length > 0 ? 'approvals' : 'tasks')}
               className="text-xs font-semibold text-indigo-600"
             >
-              See all
+              {t('seeAll')}
             </button>
           </div>
           {feedTasks.length > 0 ? (
-            feedTasks.map((t) => (
+            feedTasks.map((item) => (
               <MobileTaskCard
-                key={t._id}
-                task={t}
+                key={item._id}
+                task={item}
                 onClick={() => {
-                  if (canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)) {
+                  if (canReview && ['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status)) {
                     onOpenTab('approvals');
                   } else {
-                    onOpenTask(t);
+                    onOpenTask(item);
                   }
                 }}
               />
             ))
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-              All caught up! No pending tasks right now.
+              {t('home.noPendingTasks')}
             </div>
           )}
         </div>

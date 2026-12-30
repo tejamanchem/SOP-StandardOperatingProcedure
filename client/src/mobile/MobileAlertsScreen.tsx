@@ -1,7 +1,8 @@
 import React from 'react';
 import { NotificationItem } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 import { formatRelativeTime } from './mobileTypes';
-import { ShieldCheck, Clock, ClipboardCheck, CheckCircle2, XCircle, Bell } from 'lucide-react';
+import { ShieldCheck, Clock, ClipboardCheck, CheckCircle2, XCircle, Bell, MessageSquare } from 'lucide-react';
 
 interface Props {
   notifications: NotificationItem[];
@@ -20,6 +21,7 @@ const NOTIF_META: Record<string, { bg: string; fg: string; Icon: any }> = {
   SUBMISSION_REJECTED: { bg: '#FEE2E2', fg: '#B91C1C', Icon: XCircle },
   RESUBMISSION_REQUESTED: { bg: '#FFEDD5', fg: '#C2410C', Icon: Clock },
   TASK_ESCALATED: { bg: '#FEE2E2', fg: '#B91C1C', Icon: Clock },
+  TASK_COMMENT: { bg: '#E0E7FF', fg: '#4338CA', Icon: MessageSquare },
 };
 
 export const MobileAlertsScreen: React.FC<Props> = ({
@@ -28,6 +30,7 @@ export const MobileAlertsScreen: React.FC<Props> = ({
   onMarkAllRead,
   onOpenNotification,
 }) => {
+  const { t } = useLanguage();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
@@ -83,31 +86,31 @@ export const MobileAlertsScreen: React.FC<Props> = ({
   return (
     <div className="pb-28">
       <div className="sticky top-0 z-10 px-4 pt-4 pb-3 flex items-center justify-between border-b border-slate-200/80 bg-[#F4F6FA] mobile-safe-top">
-        <h2 className="text-lg font-bold text-slate-900">Alerts</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t('alerts.title')}</h2>
         {hasUnread && (
           <button
             type="button"
             onClick={onMarkAllRead}
             className="text-xs font-bold text-indigo-600 active:opacity-70"
           >
-            Mark all read
+            {t('alerts.markAllRead')}
           </button>
         )}
       </div>
 
       <div className="px-4 py-3 space-y-4">
         {loading && notifications.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400">Loading alerts...</div>
+          <div className="py-12 text-center text-xs text-slate-400">{t('alerts.loading')}</div>
         ) : notifications.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500 space-y-1">
             <Bell className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-            <div className="font-bold text-slate-700 text-sm">No alerts yet</div>
-            <div>Task assignments, reminders, and review updates will appear here.</div>
+            <div className="font-bold text-slate-700 text-sm">{t('alerts.emptyTitle')}</div>
+            <div>{t('alerts.emptyDesc')}</div>
           </div>
         ) : (
           <>
-            {renderGroup('Today', todayItems)}
-            {renderGroup('Earlier', earlierItems)}
+            {renderGroup(t('alerts.today'), todayItems)}
+            {renderGroup(t('alerts.earlier'), earlierItems)}
           </>
         )}
       </div>

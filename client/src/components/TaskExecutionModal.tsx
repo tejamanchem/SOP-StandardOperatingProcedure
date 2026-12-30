@@ -3,6 +3,7 @@ import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from './StatusBadge';
+import { TaskCommentsPanel } from './TaskCommentsPanel';
 import { CountdownTimer } from './CountdownTimer';
 import {
   X,
@@ -36,6 +37,7 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
 
   const [photos, setPhotos] = useState<string[]>(task.submission?.photoEvidenceUrls || []);
   const [employeeNotes, setEmployeeNotes] = useState<string>(task.submission?.employeeNotes || '');
+  const [comments, setComments] = useState(task.comments || []);
   const [uploading, setUploading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
@@ -330,6 +332,18 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-400 transition-all resize-none"
             />
           </div>
+
+          {/* Comments & Voice Messages */}
+          <TaskCommentsPanel
+            compact
+            taskId={activeTask._id}
+            assignedToName={activeTask.assignedUserId?.fullName}
+            comments={comments}
+            onCommentsUpdated={(next) => {
+              setComments(next);
+              onRefresh();
+            }}
+          />
         </div>
 
         {/* Footer Actions */}

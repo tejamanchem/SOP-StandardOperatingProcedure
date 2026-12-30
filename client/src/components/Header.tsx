@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { NavigationPage } from './Sidebar';
 import { NotificationPopover } from './NotificationPopover';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useLanguage } from '../context/LanguageContext';
 import { resolveAssetUrl } from '../api';
 import {
   Search,
@@ -91,14 +93,29 @@ export const Header: React.FC<Props> = ({
   onNavigateToSubmission,
 }) => {
   const { user, toggleShift, logout } = useAuth();
+  const { t } = useLanguage();
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const navKeyMap: Record<NavigationPage, string> = {
+    analytics: 'nav.analytics',
+    'task-monitoring': 'nav.taskMonitoring',
+    submissions: 'nav.submissions',
+    'my-tasks': 'nav.myTasks',
+    dispatch: 'nav.dispatch',
+    'sop-management': 'nav.sopManagement',
+    'stores-teams': 'nav.storesTeams',
+    notifications: 'nav.notifications',
+    integrations: 'nav.integrations',
+    settings: 'nav.settings',
+  };
 
   const pageInfo = pageTitles[activePage] || {
     category: 'Dashboard',
     title: 'Operations',
     description: 'AVANI Retail SOP Management Platform',
   };
+  const localizedTitle = t(navKeyMap[activePage], pageInfo.title);
 
   const isExecutive = user?.role === 'SUPER_ADMIN' || user?.role === 'OWNER_COO';
   const isManager = user?.role === 'STORE_MANAGER';
@@ -126,10 +143,10 @@ export const Header: React.FC<Props> = ({
           <span>/</span>
           <span>{pageInfo.category}</span>
           <span>/</span>
-          <span className="text-slate-900 font-semibold">{pageInfo.title}</span>
+          <span className="text-slate-900 font-semibold">{localizedTitle}</span>
         </div>
         <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-          {pageInfo.title}
+          {localizedTitle}
         </h1>
       </div>
 
@@ -147,6 +164,10 @@ export const Header: React.FC<Props> = ({
             ⌘K
           </kbd>
         </div>
+
+        {/* Language Toggle (EN / తెలుగు / हिन्दी) */}
+        <LanguageSwitcher variant="light" className="hidden sm:inline-flex" />
+        <LanguageSwitcher variant="compact" className="sm:hidden" />
 
         {/* Store Branch Badge */}
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
@@ -167,12 +188,12 @@ export const Header: React.FC<Props> = ({
           {user?.currentShift?.isClockedIn ? (
             <>
               <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-              <span>On Shift</span>
+              <span>{t('home.shiftActive')}</span>
             </>
           ) : (
             <>
               <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Clock In</span>
+              <span>{t('home.clockIn')}</span>
             </>
           )}
         </button>
@@ -184,7 +205,7 @@ export const Header: React.FC<Props> = ({
             className="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-xs transition-all"
           >
             <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span>Dispatch Task</span>
+            <span>{t('dispatch.button')}</span>
           </button>
         )}
 

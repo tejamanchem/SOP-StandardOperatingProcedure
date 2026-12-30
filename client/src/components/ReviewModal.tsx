@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { StatusBadge } from './StatusBadge';
+import { TaskCommentsPanel } from './TaskCommentsPanel';
 import { usePermissions } from '../hooks/usePermissions';
 import { X, CheckCircle, XCircle, AlertTriangle, Camera, CheckSquare, MessageSquare, ShieldAlert } from 'lucide-react';
 
@@ -14,6 +15,7 @@ interface Props {
 export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
   const { isSuperAdmin } = usePermissions();
   const [remarks, setRemarks] = useState('');
+  const [comments, setComments] = useState(task.comments || []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -139,6 +141,18 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
               </p>
             </div>
           )}
+
+          {/* Comments & Voice Messages */}
+          <TaskCommentsPanel
+            compact
+            taskId={task._id}
+            assignedToName={task.assignedUserId?.fullName}
+            comments={comments}
+            onCommentsUpdated={(next) => {
+              setComments(next);
+              onRefresh();
+            }}
+          />
 
           {/* Manager Remarks Input */}
           <div className="space-y-1.5">
