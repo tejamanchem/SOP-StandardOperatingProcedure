@@ -10,7 +10,7 @@ interface Props {
 }
 
 export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const meta = getStatusStyle(task.status, task.isOverdue);
   const statusKey =
     task.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW', 'CANCELLED'].includes(task.status)
@@ -37,10 +37,10 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="text-xs font-mono text-slate-400 truncate">
-              {task.category} · v{task.sopVersion}
+              {tr(task.category)} · v{task.sopVersion}
             </div>
             <div className="text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">
-              {task.title}
+              {tr(task.title)}
             </div>
           </div>
           <span
@@ -54,7 +54,7 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
           <span className="truncate">
             {task.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || '—'} ·{' '}
-            {task.departmentId?.name || 'Floor'}
+            {tr(task.departmentId?.name || 'Showroom Floor')}
           </span>
           <span
             className="font-semibold shrink-0"

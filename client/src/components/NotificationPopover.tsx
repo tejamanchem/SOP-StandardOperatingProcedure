@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
 import { NotificationItem } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Bell,
   Check,
@@ -28,6 +29,7 @@ export const NotificationPopover: React.FC<Props> = ({
   unreadCount,
   onRefreshCount,
 }) => {
+  const { t, tr } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -159,10 +161,10 @@ export const NotificationPopover: React.FC<Props> = ({
           {/* Header */}
           <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 text-xs">Notifications</span>
+              <span className="font-bold text-slate-900 text-xs">{t('nav.notifications')}</span>
               {unreadCount > 0 && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                  {unreadCount} unread
+                  {unreadCount} {t('notif.unread').toLowerCase()}
                 </span>
               )}
             </div>
@@ -172,7 +174,7 @@ export const NotificationPopover: React.FC<Props> = ({
                 className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Mark all read</span>
+                <span>{t('alerts.markAllRead')}</span>
               </button>
             )}
           </div>
@@ -205,14 +207,14 @@ export const NotificationPopover: React.FC<Props> = ({
                           !item.isRead ? 'font-bold text-slate-900' : 'font-medium text-slate-700'
                         }`}
                       >
-                        {item.title}
+                        {tr(item.title)}
                       </h4>
                       <span className="text-[10px] text-slate-400 shrink-0 font-mono">
                         {formatTimeAgo(item.createdAt)}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-snug">
-                      {item.message}
+                      {tr(item.message)}
                     </p>
                   </div>
                   {!item.isRead && (
@@ -238,7 +240,7 @@ export const NotificationPopover: React.FC<Props> = ({
               }}
               className="w-full py-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center justify-center gap-1 transition-colors"
             >
-              <span>View all in Notification Center</span>
+              <span>{t('notif.viewAll')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

@@ -683,8 +683,8 @@ export async function manualApproveTask(req: AuthRequest, res: Response): Promis
 
 export async function uploadVoiceNote(req: AuthRequest, res: Response): Promise<void> {
   try {
-    if (!req.file) {
-      res.status(400).json({ success: false, message: 'No audio file uploaded.' });
+    if (!req.file || !req.file.buffer || req.file.buffer.length === 0) {
+      res.status(400).json({ success: false, message: 'No audio file uploaded or recording is empty.' });
       return;
     }
 
@@ -697,7 +697,8 @@ export async function uploadVoiceNote(req: AuthRequest, res: Response): Promise<
       mimeType: saved.mimeType,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || error.status || 500;
+    res.status(status).json({ success: false, message: error.message || 'Voice upload failed.' });
   }
 }
 
@@ -706,10 +707,11 @@ export async function addTaskComment(req: AuthRequest, res: Response): Promise<v
     const { taskId } = req.params;
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
     const voiceUrl = typeof req.body.voiceUrl === 'string' ? req.body.voiceUrl.trim() : '';
-    const voiceDurationSec =
-      typeof req.body.voiceDurationSec === 'number' && Number.isFinite(req.body.voiceDurationSec)
-        ? Math.max(0, Math.round(req.body.voiceDurationSec))
-        : undefined;
+    const parsedDur =
+      req.body.voiceDurationSec !== undefined && req.body.voiceDurationSec !== null && req.body.voiceDurationSec !== ''
+        ? Number(req.body.voiceDurationSec)
+        : NaN;
+    const voiceDurationSec = Number.isFinite(parsedDur) ? Math.max(0, Math.round(parsedDur)) : undefined;
 
     if (!text && !voiceUrl) {
       res.status(400).json({

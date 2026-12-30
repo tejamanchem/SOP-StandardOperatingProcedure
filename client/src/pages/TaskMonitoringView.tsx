@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TaskInstance, Department, Store } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { TaskDetailView } from './TaskDetailView';
@@ -39,6 +40,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
   initialTaskId,
 }) => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [tasks, setTasks] = useState<TaskInstance[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
@@ -535,10 +537,10 @@ export const TaskMonitoringView: React.FC<Props> = ({
                       {/* Task / SOP */}
                       <td className="py-3.5 px-4 font-semibold text-slate-900 max-w-xs">
                         <div className="truncate font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                          {task.title}
+                          {tr(task.title)}
                         </div>
                         <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                          <span>{task.category}</span>
+                          <span>{tr(task.category)}</span>
                           <span>•</span>
                           <span>ID: {task._id.slice(-6).toUpperCase()}</span>
                         </div>
@@ -547,13 +549,13 @@ export const TaskMonitoringView: React.FC<Props> = ({
                       {/* Department */}
                       <td className="py-3.5 px-4">
                         <span className="font-medium text-slate-700">
-                          {task.departmentId?.name || 'Showroom Floor'}
+                          {tr(task.departmentId?.name || 'Showroom Floor')}
                         </span>
                       </td>
 
                       {/* Store */}
                       <td className="py-3.5 px-4 text-slate-600">
-                        {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
+                        {typeof task.storeId === 'object' ? tr(task.storeId?.name || '—') : '—'}
                       </td>
 
                       {/* Assignee */}
@@ -567,7 +569,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
                               {task.assignedUserId?.fullName || 'Unassigned'}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono block">
-                              {task.assignedUserId?.role || 'Floor Staff'}
+                              {task.assignedUserId?.role ? t(`role.${task.assignedUserId.role}`, task.assignedUserId.role) : ''}
                             </span>
                           </div>
                         </div>
@@ -599,7 +601,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
                               : 'bg-slate-100 text-slate-700'
                           }`}
                         >
-                          {task.priority}
+                          {tr(task.priority)}
                         </span>
                       </td>
 

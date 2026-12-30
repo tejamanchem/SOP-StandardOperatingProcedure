@@ -13,7 +13,7 @@ import {
   toggleUserStatus,
 } from './auth.controller.js';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
-import { upload } from '../../middleware/upload.js';
+import { handleAvatarUpload } from '../../middleware/upload.js';
 import { Permission } from '../../auth/permissions.js';
 
 const router = Router();
@@ -22,7 +22,7 @@ router.post('/login', login);
 router.get('/demo-accounts', getDemoAccounts);
 router.get('/me', authenticate, getMe);
 router.put('/profile', authenticate, updateProfile);
-router.post('/avatar', authenticate, upload.single('avatar'), uploadAvatar);
+router.post('/avatar', authenticate, handleAvatarUpload, uploadAvatar);
 router.post('/shift/clock-in', authenticate, clockIn);
 router.post('/shift/clock-out', authenticate, clockOut);
 

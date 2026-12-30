@@ -4,6 +4,7 @@ import { api, resolveAssetUrl } from '../api';
 import { StatusBadge } from './StatusBadge';
 import { TaskCommentsPanel } from './TaskCommentsPanel';
 import { usePermissions } from '../hooks/usePermissions';
+import { useLanguage } from '../context/LanguageContext';
 import { X, CheckCircle, XCircle, AlertTriangle, Camera, CheckSquare, MessageSquare, ShieldAlert } from 'lucide-react';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 
 export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
   const { isSuperAdmin } = usePermissions();
+  const { t, tr } = useLanguage();
   const [remarks, setRemarks] = useState('');
   const [comments, setComments] = useState(task.comments || []);
   const [submitting, setSubmitting] = useState(false);
@@ -48,9 +50,9 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
               </span>
               <StatusBadge status={task.status} isOverdue={task.isOverdue} />
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">{task.title}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">{tr(task.title)}</h2>
             <div className="text-xs text-slate-500">
-              Submitted by: <strong className="text-slate-800">{task.assignedUserId?.fullName}</strong> ({task.assignedUserId?.role}) • Dept: <strong className="text-slate-800">{task.departmentId?.name || 'Showroom Floor'}</strong>
+              {task.assignedUserId?.fullName} ({t(`role.${task.assignedUserId?.role}`, task.assignedUserId?.role || '')}) • {t('common.department')}: <strong className="text-slate-800">{tr(task.departmentId?.name || 'Showroom Floor')}</strong>
             </div>
           </div>
           <button
@@ -83,7 +85,7 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
                     key={item.id}
                     className="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-200 text-xs"
                   >
-                    <span className="text-slate-800 font-medium">{item.text}</span>
+                    <span className="text-slate-800 font-medium">{tr(item.text)}</span>
                     <span
                       className={`font-semibold px-2.5 py-0.5 rounded-full text-[11px] ${
                         checked
@@ -91,7 +93,7 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
                           : 'bg-rose-50 text-rose-700 border border-rose-200'
                       }`}
                     >
-                      {checked ? 'Verified' : 'Missed'}
+                      {checked ? t('common.verified') : t('common.missed')}
                     </span>
                   </div>
                 );

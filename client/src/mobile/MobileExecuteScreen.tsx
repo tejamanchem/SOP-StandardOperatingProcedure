@@ -26,7 +26,7 @@ interface Props {
 
 export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, onToast }) => {
   const { canReview } = usePermissions();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const draftKey = `avani_draft_${task._id}`;
   const loadDraft = () => {
     try {
@@ -163,9 +163,9 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
         </button>
         <div className="flex-1 min-w-0">
           <div className="text-xs text-blue-200 font-mono truncate">
-            {task.category} · v{task.sopVersion}
+            {tr(task.category)} · v{task.sopVersion}
           </div>
-          <div className="text-sm font-bold truncate">{task.title}</div>
+          <div className="text-sm font-bold truncate">{tr(task.title)}</div>
         </div>
         <span
           className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
@@ -280,7 +280,7 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className={`text-xs font-semibold leading-snug ${checked ? 'line-through text-slate-500' : 'text-slate-900'}`}>
-                    {item.text}
+                    {tr(item.text)}
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className={`text-xs font-medium ${item.isRequired ? 'text-rose-600' : 'text-slate-400'}`}>

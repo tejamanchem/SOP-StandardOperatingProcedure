@@ -69,5 +69,13 @@ app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 
+// JSON 404 handler for unknown API routes (never return HTML <!DOCTYPE html>)
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `API endpoint not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
 // Error Handler
 app.use(errorHandler);

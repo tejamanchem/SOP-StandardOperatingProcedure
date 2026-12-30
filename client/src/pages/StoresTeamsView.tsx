@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Store } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Building2,
   Users,
@@ -19,6 +20,7 @@ import {
 
 export const StoresTeamsView: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [stores, setStores] = useState<Store[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
@@ -122,12 +124,12 @@ export const StoresTeamsView: React.FC = () => {
                 <span className="text-[11px] font-medium opacity-80">Active Showroom</span>
               </div>
 
-              <h3 className="font-bold text-base">{s.name}</h3>
+              <h3 className="font-bold text-base">{tr(s.name)}</h3>
 
               <div className="text-xs opacity-75 mt-2 space-y-1">
                 <div className="flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{s.address?.street}, {s.address?.city}</span>
+                  <span className="truncate">{tr(s.address?.street)}, {tr(s.address?.city)}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -154,7 +156,7 @@ export const StoresTeamsView: React.FC = () => {
                   </span>
                   <span className="text-[11px] text-slate-400">Floor {dept.floorNumber}</span>
                 </div>
-                <div className="font-bold text-xs text-slate-900 truncate">{dept.name}</div>
+                <div className="font-bold text-xs text-slate-900 truncate">{tr(dept.name)}</div>
                 <div className="text-[11px] text-slate-500 mt-1">
                   Supervisor: <strong className="text-slate-700">{dept.supervisorId?.fullName || 'Assigned'}</strong>
                 </div>
@@ -221,11 +223,11 @@ export const StoresTeamsView: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 font-mono">
-                          {u.role}
+                          {t(`role.${u.role}`, u.role)}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-slate-600">
-                        {u.departmentId?.name || 'Showroom Floor'}
+                        {tr(u.departmentId?.name || 'Showroom Floor')}
                       </td>
                       <td className="py-3.5 px-4">
                         <span

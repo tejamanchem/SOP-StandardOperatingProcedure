@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TaskInstance, Store } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { SubmissionDetailView } from './SubmissionDetailView';
 import {
@@ -26,6 +27,7 @@ interface Props {
 
 export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
   const { user } = useAuth();
+  const { t: tx, tr } = useLanguage();
   const [tasks, setTasks] = useState<TaskInstance[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(initialSubmissionId || null);
@@ -358,10 +360,10 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
                       {/* Task / SOP Name */}
                       <td className="py-3.5 px-4 max-w-xs">
                         <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors block truncate">
-                          {t.title}
+                          {tr(t.title)}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono block">
-                          {t.category} • Dept: {t.departmentId?.name || 'Floor'}
+                          {tr(t.category)} • {tx('common.department')}: {tr(t.departmentId?.name || 'Showroom Floor')}
                         </span>
                       </td>
 
@@ -384,7 +386,7 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
 
                       {/* Store */}
                       <td className="py-3.5 px-4 text-slate-600">
-                        {typeof t.storeId === 'object' ? t.storeId?.name : '—'}
+                        {typeof t.storeId === 'object' ? tr(t.storeId?.name || '—') : '—'}
                       </td>
 
                       {/* Submitted At */}

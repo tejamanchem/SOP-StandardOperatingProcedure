@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SOPDefinition } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   BookOpen,
   Plus,
@@ -33,6 +34,7 @@ const CATEGORIES = [
 
 export const SOPManagementView: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [sops, setSops] = useState<SOPDefinition[]>([]);
   const [selectedSop, setSelectedSop] = useState<SOPDefinition | null>(null);
   const [search, setSearch] = useState('');
@@ -142,9 +144,9 @@ export const SOPManagementView: React.FC = () => {
       {/* Top Action Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Standard Operating Procedures Catalog</h2>
+          <h2 className="text-base font-bold text-slate-900">{t('sop.catalogTitle')}</h2>
           <p className="text-xs text-slate-500">
-            Define, version-control, and govern standardized showroom procedures across AVANI.
+            {t('sop.catalogSub')}
           </p>
         </div>
 
@@ -154,7 +156,7 @@ export const SOPManagementView: React.FC = () => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search SOP code, title..."
+              placeholder={t('sop.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:bg-white"
@@ -167,12 +169,12 @@ export const SOPManagementView: React.FC = () => {
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-sm transition-all shrink-0"
             >
               <Plus className="w-4 h-4 text-[#D4AF37]" />
-              <span>Create SOP</span>
+              <span>{t('sop.create')}</span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 shrink-0">
               <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Admin only</span>
+              <span>{t('sop.adminOnly')}</span>
             </div>
           )}
         </div>
@@ -190,7 +192,7 @@ export const SOPManagementView: React.FC = () => {
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            {cat === 'ALL' ? 'All Procedures' : cat.replace('_', ' ')}
+            {cat === 'ALL' ? t('sop.allProcedures') : tr(cat)}
           </button>
         ))}
       </div>
@@ -201,28 +203,28 @@ export const SOPManagementView: React.FC = () => {
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              SOP Definitions ({filteredSops.length})
+              {t('sop.definitions')} ({filteredSops.length})
             </span>
-            <span className="text-xs text-slate-500 font-medium">Click any row to inspect details</span>
+            <span className="text-xs text-slate-500 font-medium">{t('sop.clickInspect')}</span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-100">
-                  <th className="py-3 px-4">Code</th>
-                  <th className="py-3 px-4">Title & Scope</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Priority</th>
-                  <th className="py-3 px-4">Checklist</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t('sop.code')}</th>
+                  <th className="py-3 px-4">{t('sop.titleScope')}</th>
+                  <th className="py-3 px-4">{t('sop.category')}</th>
+                  <th className="py-3 px-4">{t('sop.priority')}</th>
+                  <th className="py-3 px-4">{t('sop.checklist')}</th>
+                  <th className="py-3 px-4 text-right">{t('sop.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {filteredSops.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-slate-400 italic">
-                      No SOP definitions found matching filters.
+                      {t('sop.empty')}
                     </td>
                   </tr>
                 ) : (
@@ -242,12 +244,12 @@ export const SOPManagementView: React.FC = () => {
                           {sop.code}
                         </td>
                         <td className="py-3.5 px-4 max-w-xs">
-                          <div className="font-semibold text-slate-900 truncate">{sop.title}</div>
-                          <div className="text-[11px] text-slate-400 truncate mt-0.5">{sop.description}</div>
+                          <div className="font-semibold text-slate-900 truncate">{tr(sop.title)}</div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">{tr(sop.description)}</div>
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 font-mono">
-                            {sop.category}
+                            {tr(sop.category)}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
@@ -260,11 +262,11 @@ export const SOPManagementView: React.FC = () => {
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
-                            {sop.priority}
+                            {tr(sop.priority)}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-slate-500 font-medium">
-                          {version?.checklistItems?.length || 0} checks
+                          {version?.checklistItems?.length || 0} {t('sop.checks')}
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <button
@@ -300,8 +302,8 @@ export const SOPManagementView: React.FC = () => {
                     Version v{selectedSop.currentVersion}
                   </span>
                 </div>
-                <h3 className="font-bold text-slate-900 text-base mt-1">{selectedSop.title}</h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">{selectedSop.description}</p>
+                <h3 className="font-bold text-slate-900 text-base mt-1">{tr(selectedSop.title)}</h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">{tr(selectedSop.description)}</p>
               </div>
 
               {/* Version Specifics */}
@@ -311,11 +313,11 @@ export const SOPManagementView: React.FC = () => {
                   <div className="space-y-1.5">
                     <h4 className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                       <FileText className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Operational Guidelines</span>
+                      <span>{t('sop.guidelines')}</span>
                     </h4>
                     <p className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-700 leading-relaxed text-xs">
-                      {selectedSop.versions[0].instructions ||
-                        'Inspect showroom area meticulously. Verify all display guidelines, mirror cleanliness, and inventory alignment prior to opening.'}
+                      {tr(selectedSop.versions[0].instructions) ||
+                        tr('Conduct full floor inspection 30 minutes before store doors open to customers.')}
                     </p>
                   </div>
 
@@ -323,17 +325,17 @@ export const SOPManagementView: React.FC = () => {
                   <div className="space-y-2">
                     <h4 className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                       <CheckSquare className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Mandatory Verification Items ({selectedSop.versions[0].checklistItems.length})</span>
+                      <span>{t('sop.mandatoryItems')} ({selectedSop.versions[0].checklistItems.length})</span>
                     </h4>
                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                       {selectedSop.versions[0].checklistItems.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs"
+                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-xs"
                         >
-                          <span className="text-slate-800 font-medium">{item.text}</span>
+                          <span className="text-slate-800 font-medium">{tr(item.text)}</span>
                           <span className="text-[10px] text-amber-700 font-semibold px-2 py-0.5 rounded bg-amber-50 border border-amber-200 shrink-0">
-                            Required
+                            {t('required')}
                           </span>
                         </div>
                       ))}
@@ -343,15 +345,15 @@ export const SOPManagementView: React.FC = () => {
                   {/* Timing & Deadlines */}
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">Ack Window</span>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('sop.ackWindow')}</span>
                       <span className="text-sm font-bold font-mono text-slate-900 mt-0.5 block">
-                        {selectedSop.versions[0].timing?.ackDeadlineMinutes || 15} Mins
+                        {selectedSop.versions[0].timing?.ackDeadlineMinutes || 15} {t('sop.mins')}
                       </span>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">Completion Window</span>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('sop.completionWindow')}</span>
                       <span className="text-sm font-bold font-mono text-slate-900 mt-0.5 block">
-                        {selectedSop.versions[0].timing?.completionDeadlineMinutes || 30} Mins
+                        {selectedSop.versions[0].timing?.completionDeadlineMinutes || 30} {t('sop.mins')}
                       </span>
                     </div>
                   </div>

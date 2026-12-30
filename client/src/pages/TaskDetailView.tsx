@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TaskInstance, User } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import { CountdownTimer } from '../components/CountdownTimer';
@@ -40,6 +41,7 @@ export const TaskDetailView: React.FC<Props> = ({
   onOpenExecuteModal,
 }) => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [task, setTask] = useState<TaskInstance | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -225,10 +227,10 @@ export const TaskDetailView: React.FC<Props> = ({
                     : 'bg-slate-100 text-slate-700'
                 }`}
               >
-                {task.priority} Priority
+                {tr(task.priority)} {t('common.priorityLabel')}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{task.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{tr(task.title)}</h1>
           </div>
 
           {/* Action Buttons */}
@@ -311,7 +313,7 @@ export const TaskDetailView: React.FC<Props> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <CheckSquare className="w-4 h-4 text-indigo-600" />
-                <span>Standard Operating Checklist</span>
+                <span>{t('common.stdChecklist')}</span>
               </h3>
               <span className="text-xs font-mono text-slate-500">
                 {answeredChecklist} of {totalChecklist} completed
@@ -340,7 +342,7 @@ export const TaskDetailView: React.FC<Props> = ({
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
                       </div>
-                      <span className="font-medium">{item.text}</span>
+                      <span className="font-medium">{tr(item.text)}</span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -475,14 +477,14 @@ export const TaskDetailView: React.FC<Props> = ({
               <div>
                 <span className="text-[11px] text-slate-400 block font-medium">Showroom Branch</span>
                 <p className="font-semibold text-slate-800 mt-0.5">
-                  {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
+                  {typeof task.storeId === 'object' ? tr(task.storeId?.name || '—') : '—'}
                 </p>
               </div>
 
               <div>
-                <span className="text-[11px] text-slate-400 block font-medium">Department</span>
+                <span className="text-[11px] text-slate-400 block font-medium">{t('common.department')}</span>
                 <p className="font-semibold text-slate-800 mt-0.5">
-                  {task.departmentId?.name || 'Showroom Operations'}
+                  {tr(task.departmentId?.name || 'Showroom Operations')}
                 </p>
               </div>
 

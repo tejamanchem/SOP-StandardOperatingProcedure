@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DashboardMetrics, Store, TaskInstance } from '../types';
 import { api } from '../api';
+import { useLanguage } from '../context/LanguageContext';
 import { PieChart, PieChartSlice } from '../components/PieChart';
 import {
   BarChart,
@@ -36,6 +37,7 @@ export const AnalyticsView: React.FC<Props> = ({
   onNavigateToTasks,
   onNavigateToSubmissions,
 }) => {
+  const { t, tr } = useLanguage();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [departmentStats, setDepartmentStats] = useState<any[]>([]);
   const [recentAudit, setRecentAudit] = useState<any[]>([]);
@@ -101,28 +103,28 @@ export const AnalyticsView: React.FC<Props> = ({
   // Chart A: Task Status Distribution (strictly from live DB tasks)
   const statusDistribution: PieChartSlice[] = [
     {
-      label: 'Assigned / Pending',
-      value: filteredTasks.filter((t) => t.status === 'ASSIGNED').length,
+      label: t('status.ASSIGNED'),
+      value: filteredTasks.filter((tItem) => tItem.status === 'ASSIGNED').length,
       color: '#64748B', // Slate
     },
     {
-      label: 'In Progress',
-      value: filteredTasks.filter((t) => ['ACKNOWLEDGED', 'IN_PROGRESS'].includes(t.status)).length,
+      label: t('status.IN_PROGRESS'),
+      value: filteredTasks.filter((tItem) => ['ACKNOWLEDGED', 'IN_PROGRESS'].includes(tItem.status)).length,
       color: '#0284C7', // Sky
     },
     {
-      label: 'Submitted for Review',
-      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length,
+      label: t('status.SUBMITTED'),
+      value: filteredTasks.filter((tItem) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(tItem.status)).length,
       color: '#8B5CF6', // Violet
     },
     {
-      label: 'Approved / Completed',
+      label: t('status.APPROVED'),
       value: completed,
       color: '#10B981', // Emerald
     },
     {
-      label: 'Rejected',
-      value: filteredTasks.filter((t) => t.status === 'REJECTED').length,
+      label: t('status.REJECTED'),
+      value: filteredTasks.filter((tItem) => tItem.status === 'REJECTED').length,
       color: '#EF4444', // Rose
     },
   ];
@@ -132,7 +134,7 @@ export const AnalyticsView: React.FC<Props> = ({
     const colors = ['#4F46E5', '#0D9488', '#F59E0B', '#EC4899', '#3B82F6', '#8B5CF6'];
     const val = deptMetricType === 'count' ? dept.total : dept.complianceRate;
     return {
-      label: dept.name,
+      label: tr(dept.name),
       value: val || 0,
       color: colors[index % colors.length],
     };
@@ -141,23 +143,23 @@ export const AnalyticsView: React.FC<Props> = ({
   // Chart C: Submission Review Status (strictly from live DB tasks)
   const submissionStatusData: PieChartSlice[] = [
     {
-      label: 'Awaiting Review',
-      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length,
+      label: t('home.needsReview'),
+      value: filteredTasks.filter((tItem) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(tItem.status)).length,
       color: '#8B5CF6', // Purple
     },
     {
-      label: 'Approved',
+      label: t('status.APPROVED'),
       value: completed,
       color: '#10B981', // Emerald
     },
     {
-      label: 'Rejected',
-      value: filteredTasks.filter((t) => t.status === 'REJECTED').length,
+      label: t('status.REJECTED'),
+      value: filteredTasks.filter((tItem) => tItem.status === 'REJECTED').length,
       color: '#EF4444', // Red
     },
     {
-      label: 'Resubmission Required',
-      value: filteredTasks.filter((t) => t.status === 'CORRECTION_REQUIRED').length,
+      label: t('status.CORRECTION_REQUIRED'),
+      value: filteredTasks.filter((tItem) => tItem.status === 'CORRECTION_REQUIRED').length,
       color: '#F59E0B', // Amber
     },
   ];
@@ -205,7 +207,7 @@ export const AnalyticsView: React.FC<Props> = ({
       return sId === s._id;
     });
     return {
-      label: s.name.replace(' Showroom', '').replace('AVANI - ', ''),
+      label: tr(s.name),
       sublabel: s.storeCode,
       storeId: s._id,
       completed: storeTasks.filter((t) => t.status === 'APPROVED').length,
@@ -221,7 +223,7 @@ export const AnalyticsView: React.FC<Props> = ({
     const isTargetMet = dept.complianceRate >= 90;
     return {
       id: dept.id || dept.code,
-      label: dept.name,
+      label: tr(dept.name),
       sublabel: dept.code,
       value: dept.complianceRate,
       maxValue: 100,
@@ -272,10 +274,10 @@ export const AnalyticsView: React.FC<Props> = ({
               onChange={(e) => setSelectedStore(e.target.value)}
               className="bg-transparent focus:outline-none font-medium cursor-pointer"
             >
-              <option value="all">All Store Branches</option>
+              <option value="all">{t('home.allStores')}</option>
               {stores.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.name}
+                  {tr(s.name)}
                 </option>
               ))}
             </select>

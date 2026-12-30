@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from './StatusBadge';
 import { TaskCommentsPanel } from './TaskCommentsPanel';
 import { CountdownTimer } from './CountdownTimer';
@@ -27,6 +28,7 @@ interface Props {
 
 export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [checklistAnswers, setChecklistAnswers] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     task.checklistSnapshot.forEach((item) => {
@@ -133,16 +135,16 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
           <div className="space-y-1.5 flex-1 pr-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
-                {activeTask.category}
+                {tr(activeTask.category)}
               </span>
               <StatusBadge status={activeTask.status} isOverdue={activeTask.isOverdue} />
               {activeTask.status !== 'APPROVED' && (
-                <CountdownTimer targetDate={activeTask.timestamps.completionDeadline} label="Due in" />
+                <CountdownTimer targetDate={activeTask.timestamps.completionDeadline} label={t('common.due')} />
               )}
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">{activeTask.title}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">{tr(activeTask.title)}</h2>
             <div className="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
-              <span>Department: <strong className="text-slate-800">{activeTask.departmentId?.name || 'Showroom Floor'}</strong></span>
+              <span>{t('common.department')}: <strong className="text-slate-800">{tr(activeTask.departmentId?.name || 'Showroom Floor')}</strong></span>
               <span>•</span>
               <span>SOP v{activeTask.sopVersion}</span>
               <span>•</span>
@@ -242,11 +244,11 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
                   <div className="flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-xs sm:text-sm font-medium ${checklistAnswers[item.id] ? 'line-through text-slate-400' : 'text-slate-900'}`}>
-                        {item.text}
+                        {tr(item.text)}
                       </span>
                       {item.isRequired && (
                         <span className="text-[10px] text-amber-800 font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 border border-amber-200 shrink-0">
-                          Mandatory
+                          {t('required')}
                         </span>
                       )}
                     </div>

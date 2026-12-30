@@ -26,12 +26,12 @@ export const MobileHomeScreen: React.FC<Props> = ({
 }) => {
   const { user, toggleShift } = useAuth();
   const { canReview } = usePermissions();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
 
   const shortName = user?.fullName?.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] || 'Team';
   const roleLabel = user?.role ? t(`role.${user.role}`, user.role) : '';
-  const storeName = user?.store?.name || t('home.allStores');
-  const deptName = user?.department?.name || t('home.showroomOps');
+  const storeName = user?.store?.name ? tr(user.store.name) : t('home.allStores');
+  const deptName = user?.department?.name ? tr(user.department.name) : t('home.showroomOps');
 
   const submittedTasks = tasks.filter((item) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status));
   const overdueTasks = tasks.filter(
@@ -209,10 +209,10 @@ export const MobileHomeScreen: React.FC<Props> = ({
                 {formatDueShort(heroTask.timestamps?.completionDeadline, heroTask.status, heroTask.isOverdue)}
               </span>
             </div>
-            <div className="text-base font-bold mt-2.5 leading-snug">{heroTask.title}</div>
+            <div className="text-base font-bold mt-2.5 leading-snug">{tr(heroTask.title)}</div>
             <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-white/15 text-xs">
               <span className="opacity-90 truncate pr-2">
-                {heroTask.departmentId?.name || t('home.showroomOps')} ·{' '}
+                {heroTask.departmentId?.name ? tr(heroTask.departmentId.name) : t('home.showroomOps')} ·{' '}
                 {heroTask.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim() || ''}
               </span>
               <span className="font-bold flex items-center gap-0.5 shrink-0">

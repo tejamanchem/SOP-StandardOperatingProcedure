@@ -62,7 +62,7 @@ export const Sidebar: React.FC<Props> = ({
   // Role-based navigation items
   const navigationSections = [
     {
-      title: 'OPERATIONS',
+      title: t('sidebar.operations'),
       items: [
         {
           id: 'analytics' as NavigationPage,
@@ -95,7 +95,7 @@ export const Sidebar: React.FC<Props> = ({
       ],
     },
     {
-      title: 'MANAGEMENT',
+      title: t('sidebar.management'),
       items: [
         {
           id: 'dispatch' as NavigationPage,
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<Props> = ({
       ],
     },
     {
-      title: 'SYSTEM',
+      title: t('sidebar.system'),
       items: [
         {
           id: 'notifications' as NavigationPage,
@@ -167,7 +167,7 @@ export const Sidebar: React.FC<Props> = ({
                     RETAIL
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-400 font-medium truncate">Operations & SOP Platform</p>
+                <p className="text-[10px] text-slate-400 font-medium truncate">{t('sidebar.platformSub')}</p>
               </div>
             )}
           </div>
@@ -267,7 +267,7 @@ export const Sidebar: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
                   <span className="font-mono text-[#D4AF37] font-semibold">
-                    {user?.role ? (ROLE_LABELS[user.role] || user.role) : ''}
+                    {user?.role ? t(`role.${user.role}`, ROLE_LABELS[user.role] || user.role) : ''}
                   </span>
                 </div>
               </div>

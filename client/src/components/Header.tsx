@@ -93,7 +93,7 @@ export const Header: React.FC<Props> = ({
   onNavigateToSubmission,
 }) => {
   const { user, toggleShift, logout } = useAuth();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
@@ -141,7 +141,7 @@ export const Header: React.FC<Props> = ({
         <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
           <span className="font-serif tracking-widest text-slate-800 font-bold">AVANI</span>
           <span>/</span>
-          <span>{pageInfo.category}</span>
+          <span>{t(`header.cat.${pageInfo.category.toLowerCase()}`, pageInfo.category)}</span>
           <span>/</span>
           <span className="text-slate-900 font-semibold">{localizedTitle}</span>
         </div>
@@ -157,7 +157,7 @@ export const Header: React.FC<Props> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search tasks, staff, SOPs..."
+            placeholder={t('header.searchPlaceholder')}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white transition-all"
           />
           <kbd className="absolute right-2.5 top-2 text-[10px] font-mono text-slate-400 bg-slate-200/60 px-1.5 py-0.2 rounded">
@@ -172,7 +172,7 @@ export const Header: React.FC<Props> = ({
         {/* Store Branch Badge */}
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
           <StoreIcon className="w-3.5 h-3.5 text-[#D4AF37]" />
-          <span>{user?.store?.name || 'All Stores'}</span>
+          <span>{user?.store?.name ? tr(user.store.name) : t('home.allStores')}</span>
         </div>
 
         {/* Shift Clock-in Button */}

@@ -22,7 +22,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
   onGoHome,
 }) => {
   const { canReview } = usePermissions();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -103,13 +103,13 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
               <div className="p-4 border-b border-slate-100 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
-                    {current.category}
+                    {tr(current.category)}
                   </span>
                   <span className="text-xs text-slate-500">
                     {formatRelativeTime(current.timestamps?.submittedAt)}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 leading-snug">{current.title}</h3>
+                <h3 className="text-base font-bold text-slate-900 leading-snug">{tr(current.title)}</h3>
                 <div className="flex items-center gap-2 text-xs text-slate-600">
                   <span className="w-6 h-6 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-[10px]">
                     {getInitials(current.assignedUserId?.fullName)}
@@ -118,7 +118,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                     {current.assignedUserId?.fullName?.replace(/\(.*?\)/g, '').trim()}
                   </span>
                   <span className="text-slate-400">·</span>
-                  <span className="truncate">{current.departmentId?.name || 'Floor'}</span>
+                  <span className="truncate">{tr(current.departmentId?.name || 'Showroom Floor')}</span>
                 </div>
               </div>
 
@@ -163,7 +163,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                       <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                         {ok ? <Check className="w-3 h-3" strokeWidth={3} /> : '!'}
                       </span>
-                      <span className="flex-1 leading-snug">{c.text}</span>
+                      <span className="flex-1 leading-snug">{tr(c.text)}</span>
                     </div>
                   );
                 })}

@@ -107,8 +107,17 @@ export const TaskCommentsPanel: React.FC<Props> = ({
       };
 
       recorder.onstop = () => {
-        const finalMime = recorder.mimeType || mimeType || 'audio/webm';
-        const blob = new Blob(chunksRef.current, { type: finalMime });
+        const rawMime = recorder.mimeType || mimeType || 'audio/webm';
+        const baseMime = rawMime.split(';')[0].trim() || 'audio/webm';
+        const normalizedMime =
+          baseMime === 'video/webm' ? 'audio/webm' : baseMime === 'video/mp4' ? 'audio/mp4' : baseMime;
+        const blob = new Blob(chunksRef.current, { type: normalizedMime });
+        if (blob.size === 0) {
+          setError(t('comments.emptyRecording', 'Recording was empty. Please speak and try again.'));
+          cleanupStream();
+          setRecording(false);
+          return;
+        }
         const dur = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
         if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
         setVoiceBlob(blob);
@@ -121,7 +130,11 @@ export const TaskCommentsPanel: React.FC<Props> = ({
       mediaRecorderRef.current = recorder;
       startTimeRef.current = Date.now();
       setRecordSeconds(0);
-      recorder.start(250);
+      try {
+        recorder.start(250);
+      } catch {
+        recorder.start();
+      }
       setRecording(true);
       timerRef.current = window.setInterval(() => {
         setRecordSeconds(Math.round((Date.now() - startTimeRef.current) / 1000));

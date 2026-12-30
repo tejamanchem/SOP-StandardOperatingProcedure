@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { api, resolveAssetUrl } from '../api';
 import {
   Shield,
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export const SettingsView: React.FC<Props> = ({ initialTab = 'profile' }) => {
+  const { t, tr } = useLanguage();
   const { user, toggleShift, updateUser, refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'notifications' | 'roles' | 'rules'>(initialTab);
 
@@ -480,21 +482,21 @@ export const SettingsView: React.FC<Props> = ({ initialTab = 'profile' }) => {
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[11px] text-slate-400 block font-medium">System Role</span>
                   <span className="font-bold font-mono text-slate-800 text-xs mt-0.5 block">
-                    {user?.role}
+                    {user?.role ? t(`role.${user.role}`, user.role) : ''}
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[11px] text-slate-400 block font-medium">Assigned Showroom</span>
+                  <span className="text-[11px] text-slate-400 block font-medium">{t('profile.store')}</span>
                   <span className="font-bold text-slate-800 text-xs mt-0.5 block">
-                    {user?.store?.name || '—'}
+                    {user?.store?.name ? tr(user.store.name) : '—'}
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[11px] text-slate-400 block font-medium">Department</span>
+                  <span className="text-[11px] text-slate-400 block font-medium">{t('profile.department')}</span>
                   <span className="font-bold text-slate-800 text-xs mt-0.5 block">
-                    {user?.department?.name || 'Showroom Operations'}
+                    {tr(user?.department?.name || 'Showroom Operations')}
                   </span>
                 </div>
               </div>

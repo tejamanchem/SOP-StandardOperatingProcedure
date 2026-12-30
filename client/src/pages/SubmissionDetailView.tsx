@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import {
@@ -33,6 +34,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
   onRefreshList,
 }) => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [task, setTask] = useState<TaskInstance | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -145,9 +147,9 @@ export const SubmissionDetailView: React.FC<Props> = ({
               <span>•</span>
               <span>Submitted by <strong className="text-slate-800">{task.assignedUserId?.fullName}</strong></span>
               <span>•</span>
-              <span>Dept: <strong className="text-slate-800">{task.departmentId?.name || 'Showroom Floor'}</strong></span>
+              <span>{t('common.department')}: <strong className="text-slate-800">{tr(task.departmentId?.name || 'Showroom Floor')}</strong></span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{task.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{tr(task.title)}</h1>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
@@ -251,7 +253,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
                       >
                         {checked ? <CheckCircle className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                       </div>
-                      <span className="text-slate-800 font-medium">{item.text}</span>
+                      <span className="text-slate-800 font-medium">{tr(item.text)}</span>
                     </div>
 
                     <span
@@ -261,7 +263,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
                           : 'bg-rose-50 text-rose-700 border border-rose-200'
                       }`}
                     >
-                      {checked ? 'Verified' : 'Missed'}
+                      {checked ? t('common.verified') : t('common.missed')}
                     </span>
                   </div>
                 );
@@ -419,13 +421,13 @@ export const SubmissionDetailView: React.FC<Props> = ({
               <div>
                 <span className="text-slate-400 text-[11px] block">Showroom Branch</span>
                 <span className="font-medium text-slate-800">
-                  {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
+                  {typeof task.storeId === 'object' ? tr(task.storeId?.name || '—') : '—'}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 text-[11px] block">Department</span>
+                <span className="text-slate-400 text-[11px] block">{t('common.department')}</span>
                 <span className="font-medium text-slate-800">
-                  {task.departmentId?.name || 'Showroom Operations'}
+                  {tr(task.departmentId?.name || 'Showroom Operations')}
                 </span>
               </div>
             </div>

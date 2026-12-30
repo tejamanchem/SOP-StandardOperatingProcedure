@@ -18,11 +18,31 @@ function getAuthHeader(): Record<string, string> {
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || 'Request failed with status ' + res.status);
+  const raw = await res.text();
+  const trimmed = raw.trim();
+  const isHtml = /^<!doctype/i.test(trimmed) || /^<html/i.test(trimmed);
+
+  let data: any = null;
+  if (trimmed && !isHtml) {
+    try {
+      data = JSON.parse(trimmed);
+    } catch {
+      data = null;
+    }
   }
-  return data;
+
+  if (!res.ok) {
+    if (isHtml) {
+      throw new Error(`API server returned an unexpected response (HTTP ${res.status}). Please verify the backend is running and up to date.`);
+    }
+    throw new Error(data?.message || `Request failed with status ${res.status}`);
+  }
+
+  if (isHtml || data === null) {
+    throw new Error('Received an invalid non-JSON response from server. Please check API connection.');
+  }
+
+  return data as T;
 }
 
 export const api = {

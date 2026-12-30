@@ -169,9 +169,9 @@ export const AppContent: React.FC = () => {
           <div className="bg-white py-8 px-6 sm:px-8 shadow-xl border border-slate-200 rounded-3xl space-y-6">
             <div className="border-b border-slate-100 pb-3 text-center">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Staff Authentication
+                {t('login.staffAuth')}
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">Please sign in with your institutional credentials</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">{t('login.staffAuthSub')}</p>
             </div>
 
             <form onSubmit={handleManualLogin} className="space-y-4 text-xs">
@@ -182,7 +182,7 @@ export const AppContent: React.FC = () => {
               )}
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Staff Email Address</label>
+                <label className="font-semibold text-slate-700">{t('login.staffEmail')}</label>
                 <input
                   type="email"
                   required
@@ -194,7 +194,7 @@ export const AppContent: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Account Password</label>
+                <label className="font-semibold text-slate-700">{t('login.accountPassword')}</label>
                 <input
                   type="password"
                   required
@@ -210,7 +210,7 @@ export const AppContent: React.FC = () => {
                 disabled={loggingIn}
                 className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition-all mt-2"
               >
-                <span>{loggingIn ? 'Authenticating...' : 'Sign In to Operations Platform'}</span>
+                <span>{loggingIn ? t('login.authenticating') : t('login.signInPlatform')}</span>
                 <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
               </button>
             </form>

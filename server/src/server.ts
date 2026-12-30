@@ -20,6 +20,14 @@ async function bootstrap() {
   }, 60 * 1000);
 }
 
+process.on('unhandledRejection', (reason) => {
+  console.error('[AVANI SOP Server] Unhandled promise rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[AVANI SOP Server] Uncaught exception:', err);
+});
+
 bootstrap().catch((err) => {
   console.error('[AVANI SOP Server] Failed to bootstrap server:', err);
   process.exit(1);

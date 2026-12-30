@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NotificationItem } from '../types';
 import { api } from '../api';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Bell,
   Check,
@@ -30,6 +31,7 @@ export const NotificationsView: React.FC<Props> = ({
   onNavigateToSubmission,
   onRefreshCount,
 }) => {
+  const { t, tr } = useLanguage();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('ALL'); // 'ALL' | 'UNREAD' | 'READ' | 'ASSIGNMENT' | 'REMINDER'
@@ -153,9 +155,9 @@ export const NotificationsView: React.FC<Props> = ({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Notification Center</h2>
+          <h2 className="text-xl font-bold text-slate-900">{t('notif.centerTitle')}</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Operational alert logs, assignment notifications, and deadline reminders.
+            {t('notif.centerSub')}
           </p>
         </div>
 
@@ -165,7 +167,7 @@ export const NotificationsView: React.FC<Props> = ({
             className="flex items-center gap-1.5 px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold shadow-xs transition-colors self-start sm:self-auto"
           >
             <CheckCheck className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Mark All as Read</span>
+            <span>{t('notif.markAllRead')}</span>
           </button>
         )}
       </div>
@@ -176,11 +178,11 @@ export const NotificationsView: React.FC<Props> = ({
           {/* Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-1 sm:pb-0">
             {[
-              { id: 'ALL', label: 'All', count: totalCount },
-              { id: 'UNREAD', label: 'Unread', count: unreadCount },
-              { id: 'READ', label: 'Read' },
-              { id: 'ASSIGNMENT', label: 'Assignments' },
-              { id: 'REMINDER', label: 'Reminders' },
+              { id: 'ALL', label: t('all'), count: totalCount },
+              { id: 'UNREAD', label: t('notif.unread'), count: unreadCount },
+              { id: 'READ', label: t('notif.read') },
+              { id: 'ASSIGNMENT', label: t('notif.assignments') },
+              { id: 'REMINDER', label: t('notif.reminders') },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -213,7 +215,7 @@ export const NotificationsView: React.FC<Props> = ({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search notifications..."
+              placeholder={t('notif.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 transition-all"
@@ -232,8 +234,8 @@ export const NotificationsView: React.FC<Props> = ({
         ) : notifications.length === 0 ? (
           <div className="py-16 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
             <Bell className="w-8 h-8 text-slate-300" />
-            <span className="font-semibold text-slate-600">No notifications in this view</span>
-            <span className="text-xs">You're up to date!</span>
+            <span className="font-semibold text-slate-600">{t('notif.empty')}</span>
+            <span className="text-xs">{t('notif.upToDate')}</span>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -257,7 +259,7 @@ export const NotificationsView: React.FC<Props> = ({
                           !item.isRead ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'
                         }`}
                       >
-                        {item.title}
+                        {tr(item.title)}
                       </h4>
                       {!item.isRead && (
                         <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
@@ -268,7 +270,7 @@ export const NotificationsView: React.FC<Props> = ({
                     </div>
 
                     <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
-                      {item.message}
+                      {tr(item.message)}
                     </p>
 
                     <span className="text-[10px] text-slate-400 font-mono block">

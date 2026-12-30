@@ -13,7 +13,7 @@ interface Props {
 
 export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
   const { user, logout, updateUser } = useAuth();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -235,7 +235,7 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             </div>
             <div className="flex items-center gap-2.5">
               <Briefcase className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="truncate">{user?.jobTitle || roleLabel}</span>
+              <span className="truncate">{user?.jobTitle ? tr(user.jobTitle) : roleLabel}</span>
             </div>
           </div>
         </div>
@@ -252,13 +252,13 @@ export const MobileProfileScreen: React.FC<Props> = ({ onToast }) => {
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
               <div className="text-slate-400">{t('profile.store')}</div>
               <div className="font-bold text-slate-800 mt-0.5 truncate">
-                {user?.store?.name || t('home.allStores')}
+                {user?.store?.name ? tr(user.store.name) : t('home.allStores')}
               </div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
               <div className="text-slate-400">{t('profile.department')}</div>
               <div className="font-bold text-slate-800 mt-0.5 truncate">
-                {user?.department?.name || t('home.showroomOps')}
+                {user?.department?.name ? tr(user.department.name) : t('home.showroomOps')}
               </div>
             </div>
           </div>

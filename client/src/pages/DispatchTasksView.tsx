@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SOPDefinition, Store, TaskInstance } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { canAssignTo } from '../auth/access-control';
 import {
@@ -20,6 +21,7 @@ import {
 
 export const DispatchTasksView: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [sops, setSops] = useState<SOPDefinition[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
@@ -231,9 +233,9 @@ export const DispatchTasksView: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Step 1: Select Operating Procedure (SOP)
+                {t('dispatch.step1Web')}
               </span>
-              <span className="text-xs text-slate-500">Choose from published templates</span>
+              <span className="text-xs text-slate-500">{t('dispatch.step1Sub')}</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -257,10 +259,10 @@ export const DispatchTasksView: React.FC = () => {
                       >
                         {sop.code}
                       </span>
-                      <span className="text-[10px] opacity-75">{sop.category}</span>
+                      <span className="text-[10px] opacity-75">{tr(sop.category)}</span>
                     </div>
-                    <div className="font-bold text-xs line-clamp-1">{sop.title}</div>
-                    <div className="text-[11px] opacity-70 line-clamp-1 mt-0.5">{sop.description}</div>
+                    <div className="font-bold text-xs line-clamp-1">{tr(sop.title)}</div>
+                    <div className="text-[11px] opacity-70 line-clamp-1 mt-0.5">{tr(sop.description)}</div>
                   </div>
                 );
               })}
@@ -413,18 +415,18 @@ export const DispatchTasksView: React.FC = () => {
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Selected SOP</span>
                 <span className="font-bold text-slate-900">
-                  [{selectedSopObj?.code}] {selectedSopObj?.title}
+                  [{selectedSopObj?.code}] {tr(selectedSopObj?.title)}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">Assigned To</span>
+                <span className="text-slate-500">{t('dispatch.assignedTo')}</span>
                 <span className="font-bold text-slate-900">
-                  {selectedStaffObj?.fullName} ({selectedStaffObj?.role})
+                  {selectedStaffObj?.fullName} ({t(`role.${selectedStaffObj?.role}`, selectedStaffObj?.role)})
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">Showroom Store</span>
-                <span className="font-bold text-slate-900">{stores.find((s) => s._id === selectedStoreId)?.name || '—'}</span>
+                <span className="text-slate-500">{t('common.store')}</span>
+                <span className="font-bold text-slate-900">{tr(stores.find((s) => s._id === selectedStoreId)?.name || '—')}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Completion Window</span>
@@ -477,14 +479,14 @@ export const DispatchTasksView: React.FC = () => {
               {historyTasks.slice(0, 8).map((task) => (
                 <tr key={task._id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="py-3.5 px-4 font-semibold text-slate-900">
-                    <div>{task.title}</div>
-                    <span className="text-[10px] text-slate-400 font-mono">{task.category}</span>
+                    <div>{tr(task.title)}</div>
+                    <span className="text-[10px] text-slate-400 font-mono">{tr(task.category)}</span>
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="font-medium text-slate-900">{task.assignedUserId?.fullName}</div>
-                    <span className="text-[10px] text-slate-500">{task.assignedUserId?.role}</span>
+                    <span className="text-[10px] text-slate-500">{t(`role.${task.assignedUserId?.role}`, task.assignedUserId?.role || '')}</span>
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600">{task.storeId?.name || '—'}</td>
+                  <td className="py-3.5 px-4 text-slate-600">{tr(task.storeId?.name || '—')}</td>
                   <td className="py-3.5 px-4 text-slate-500 font-mono">
                     {new Date(task.timestamps.assignedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
                     {new Date(task.timestamps.assignedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

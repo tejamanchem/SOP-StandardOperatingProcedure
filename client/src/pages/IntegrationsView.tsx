@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Cpu,
   CheckCircle2,
@@ -25,6 +26,7 @@ interface IntegrationEvent {
 }
 
 export const IntegrationsView: React.FC = () => {
+  const { tr } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [testingTrigger, setTestingTrigger] = useState(false);
   const [testSuccess, setTestSuccess] = useState<string | null>(null);
@@ -217,8 +219,8 @@ export const IntegrationsView: React.FC = () => {
                 <tr key={evt.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{evt.id}</td>
                   <td className="py-3.5 px-4 font-mono text-purple-700 font-semibold">{evt.erpEvent}</td>
-                  <td className="py-3.5 px-4 font-semibold text-slate-900">{evt.targetSop}</td>
-                  <td className="py-3.5 px-4 text-slate-600">{evt.store}</td>
+                  <td className="py-3.5 px-4 font-semibold text-slate-900">{tr(evt.targetSop)}</td>
+                  <td className="py-3.5 px-4 text-slate-600">{tr(evt.store)}</td>
                   <td className="py-3.5 px-4">
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" />

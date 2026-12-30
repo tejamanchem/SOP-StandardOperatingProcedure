@@ -13,7 +13,7 @@ interface Props {
 
 export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, onToast }) => {
   const { canAssignTo } = usePermissions();
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [sops, setSops] = useState<SOPDefinition[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
@@ -128,13 +128,13 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 truncate">{s.title}</div>
+                    <div className="text-xs font-bold text-slate-900 truncate">{tr(s.title)}</div>
                     <div className="text-xs text-slate-500">
-                      {s.code} · {s.priority}
+                      {s.code} · {tr(s.priority)}
                     </div>
                   </div>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 shrink-0">
-                    {s.category}
+                    {tr(s.category)}
                   </span>
                 </button>
               );
@@ -172,7 +172,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
                       </div>
                       <div className="text-xs text-slate-500 truncate">
                         {t(`role.${u.role}`, u.role)}
-                        {u.departmentId?.name ? ` · ${u.departmentId.name}` : ''}
+                        {u.departmentId?.name ? ` · ${tr(u.departmentId.name)}` : ''}
                       </div>
                     </div>
                     {active && <Check className="w-4 h-4 text-indigo-600 shrink-0" strokeWidth={2.5} />}
@@ -187,7 +187,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500 shrink-0">{t('dispatch.sop')}</span>
-                <span className="font-bold text-slate-900 text-right">{chosenSop?.title}</span>
+                <span className="font-bold text-slate-900 text-right">{tr(chosenSop?.title)}</span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500 shrink-0">{t('dispatch.assignedTo')}</span>
@@ -197,7 +197,7 @@ export const MobileDispatchSheet: React.FC<Props> = ({ onClose, onDispatched, on
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500 shrink-0">{t('dispatch.priority')}</span>
-                <span className="font-bold text-indigo-700">{chosenSop?.priority}</span>
+                <span className="font-bold text-indigo-700">{tr(chosenSop?.priority)}</span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500 shrink-0">{t('dispatch.alert')}</span>

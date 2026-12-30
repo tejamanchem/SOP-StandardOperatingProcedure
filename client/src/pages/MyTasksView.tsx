@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TaskInstance } from '../types';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { CountdownTimer } from '../components/CountdownTimer';
 import {
@@ -30,6 +31,7 @@ interface Props {
 
 export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [tasks, setTasks] = useState<TaskInstance[]>([]);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE');
@@ -162,7 +164,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
           }`}
         >
           <div className="flex items-center justify-between text-amber-700 mb-1">
-            <span className="text-xs font-semibold">Due Today</span>
+            <span className="text-xs font-semibold">{t('common.dueToday')}</span>
             <Calendar className="w-4 h-4" />
           </div>
           <span className="text-2xl font-bold text-amber-800">{countDueToday}</span>
@@ -180,7 +182,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
           }`}
         >
           <div className="flex items-center justify-between text-indigo-700 mb-1">
-            <span className="text-xs font-semibold">Active & Pending</span>
+            <span className="text-xs font-semibold">{t('common.activePending')}</span>
             <Clock className="w-4 h-4" />
           </div>
           <span className="text-2xl font-bold text-indigo-800">{countPending + countInProgress}</span>
@@ -198,7 +200,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
           }`}
         >
           <div className="flex items-center justify-between text-purple-700 mb-1">
-            <span className="text-xs font-semibold">Under Review</span>
+            <span className="text-xs font-semibold">{t('common.underReview')}</span>
             <Sparkles className="w-4 h-4" />
           </div>
           <span className="text-2xl font-bold text-purple-800">
@@ -218,7 +220,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
           }`}
         >
           <div className="flex items-center justify-between text-rose-700 mb-1">
-            <span className="text-xs font-semibold">Overdue SLA</span>
+            <span className="text-xs font-semibold">{t('common.overdueSla')}</span>
             <AlertTriangle className="w-4 h-4" />
           </div>
           <span className="text-2xl font-bold text-rose-800">{countOverdue}</span>
@@ -236,7 +238,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
           }`}
         >
           <div className="flex items-center justify-between text-emerald-700 mb-1">
-            <span className="text-xs font-semibold">Completed</span>
+            <span className="text-xs font-semibold">{t('common.completed')}</span>
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <span className="text-2xl font-bold text-emerald-800">{countCompleted}</span>
@@ -251,7 +253,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search my tasks..."
+              placeholder={t('common.searchMyTasks')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 transition-all"
@@ -264,10 +266,10 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 cursor-pointer"
           >
-            <option value="ALL">All Categories</option>
+            <option value="ALL">{t('common.allCategories')}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {tr(c)}
               </option>
             ))}
           </select>
@@ -278,11 +280,11 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
             onChange={(e) => setPriorityFilter(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 cursor-pointer"
           >
-            <option value="ALL">All Priorities</option>
-            <option value="CRITICAL">Critical</option>
-            <option value="HIGH">High</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="LOW">Low</option>
+            <option value="ALL">{t('common.allPriorities')}</option>
+            <option value="CRITICAL">{tr('CRITICAL')}</option>
+            <option value="HIGH">{tr('HIGH')}</option>
+            <option value="MEDIUM">{tr('MEDIUM')}</option>
+            <option value="LOW">{tr('LOW')}</option>
           </select>
         </div>
 
@@ -327,7 +329,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
       ) : filteredTasks.length === 0 ? (
         <div className="py-16 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200 flex flex-col items-center gap-2">
           <Layers className="w-8 h-8 text-slate-300" />
-          <span className="font-semibold text-slate-600">No tasks in this view</span>
+          <span className="font-semibold text-slate-600">{t('common.noTasksView')}</span>
           <span className="text-xs">You're all caught up on your scheduled floor procedures!</span>
         </div>
       ) : viewMode === 'cards' ? (
@@ -350,19 +352,19 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono">
-                      {task.category}
+                      {tr(task.category)}
                     </span>
                     <StatusBadge status={task.status} isOverdue={task.isOverdue} />
                   </div>
 
                   <h3 className="font-bold text-slate-900 text-sm line-clamp-2 leading-snug">
-                    {task.title}
+                    {tr(task.title)}
                   </h3>
 
                   <div className="text-[11px] text-slate-500 mt-2 space-y-1">
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Due: {new Date(task.timestamps.completionDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{t('common.due')}: {new Date(task.timestamps.completionDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                       {!isCompleted && (
                         <span className="ml-auto font-mono">
                           <CountdownTimer targetDate={task.timestamps.completionDeadline} compact />
@@ -376,7 +378,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                     <div className="flex items-center justify-between text-xs font-medium">
                       <span className="text-slate-600 flex items-center gap-1">
                         <CheckSquare className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>Checklist</span>
+                        <span>{t('common.checklist')}</span>
                       </span>
                       <span className="font-mono text-slate-900 font-bold">
                         {completedItems} / {totalItems}
@@ -393,10 +395,10 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                     <div className="flex items-center gap-3 text-[11px] text-slate-500 pt-1">
                       <span className="flex items-center gap-1">
                         <Camera className="w-3.5 h-3.5 text-purple-600" />
-                        <span>{task.submission?.photoEvidenceUrls?.length || 0} Photos</span>
+                        <span>{task.submission?.photoEvidenceUrls?.length || 0} {t('photos')}</span>
                       </span>
                       <span className="font-mono text-[10px] text-slate-400 ml-auto">
-                        {task.priority} Priority
+                        {tr(task.priority)} {t('common.priorityLabel')}
                       </span>
                     </div>
                   </div>
@@ -416,7 +418,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                   {isCompleted ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>View Completed Record</span>
+                      <span>{t('common.viewCompleted')}</span>
                     </>
                   ) : isSubmitted ? (
                     <>

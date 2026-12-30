@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { AppLanguage, LANGUAGE_OPTIONS, translations } from '../i18n/translations';
+import { translateContent } from '../i18n/contentTranslations';
 
 interface LanguageContextType {
   lang: AppLanguage;
   setLang: (lang: AppLanguage) => void;
   t: (key: string, fallback?: string) => string;
+  tr: (text: string | undefined | null) => string;
   options: typeof LANGUAGE_OPTIONS;
 }
 
@@ -45,8 +47,15 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [lang]
   );
 
+  const tr = useCallback(
+    (text: string | undefined | null): string => {
+      return translateContent(text, lang);
+    },
+    [lang]
+  );
+
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, options: LANGUAGE_OPTIONS }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, tr, options: LANGUAGE_OPTIONS }}>
       {children}
     </LanguageContext.Provider>
   );

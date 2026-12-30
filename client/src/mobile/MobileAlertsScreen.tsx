@@ -30,7 +30,7 @@ export const MobileAlertsScreen: React.FC<Props> = ({
   onMarkAllRead,
   onOpenNotification,
 }) => {
-  const { t } = useLanguage();
+  const { t, tr } = useLanguage();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
@@ -63,14 +63,14 @@ export const MobileAlertsScreen: React.FC<Props> = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
-                    {n.title}
+                    {tr(n.title)}
                   </span>
                   <span className="text-xs text-slate-400 shrink-0">
                     {formatRelativeTime(n.createdAt)}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug line-clamp-2">
-                  {n.message}
+                  {tr(n.message)}
                 </p>
               </div>
               {!n.isRead && (
