@@ -111,7 +111,7 @@ async function seed() {
   console.log('[Seed] Creating Users across all roles for Palakollu Showroom...');
   const defaultPasswordHash = await bcrypt.hash('pass123', 10);
   const superAdminPasswordHash = await bcrypt.hash('Rakesh.k123', 10);
-  const storeManagerPasswordHash = await bcrypt.hash('funny.123', 10);
+  const storeManagerPasswordHash = await bcrypt.hash('phani.123', 10);
   const floorSupervisorPasswordHash = await bcrypt.hash('karthik.123', 10);
 
   const superAdmin = await User.create({
@@ -154,9 +154,9 @@ async function seed() {
     organizationId: org._id,
     storeId: palakolluStore._id,
     employeeId: 'AVN-MGR-001',
-    fullName: 'Funny',
+    fullName: 'Phani',
     jobTitle: 'Store Manager',
-    email: 'funny@avani.com',
+    email: 'phani@avani.com',
     passwordHash: storeManagerPasswordHash,
     role: 'STORE_MANAGER',
     isActive: true,
@@ -505,7 +505,7 @@ async function seed() {
   console.log('Store: AVANI Showroom - Palakollu (AVN-PLK-01)');
   console.log('Users seeded (0 tasks, 0 notifications, 0 media files):');
   console.log('  Super Admin (Rakesh Kanuri):  rakesh.k@avani.com  / Rakesh.k123');
-  console.log('  Store Manager (Funny):        funny@avani.com     / funny.123');
+  console.log('  Store Manager (Phani):        phani@avani.com     / phani.123');
   console.log('  Floor Supervisor (Karthik):   karthik@avani.com   / karthik.123');
   console.log('  Owner / COO (Venkat Rao):     owner@avani.com     / pass123');
   console.log('  Regional Mgr (Lakshmi Devi):  regional@avani.com  / pass123');
