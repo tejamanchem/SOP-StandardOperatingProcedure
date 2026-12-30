@@ -58,6 +58,8 @@ export const TaskMonitoringView: React.FC<Props> = ({
   const [selectedAssignee, setSelectedAssignee] = useState<string>('ALL');
   const [overdueOnly, setOverdueOnly] = useState<boolean>(false);
   const [dueDateFilter, setDueDateFilter] = useState<string>('ALL'); // 'ALL' | 'TODAY' | 'OVERDUE'
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -183,6 +185,21 @@ export const TaskMonitoringView: React.FC<Props> = ({
       return false;
     }
 
+    // Custom Date Range filter (checks task assignedAt / createdAt)
+    if (fromDate || toDate) {
+      const rawDate = task.timestamps?.assignedAt || task.timestamps?.completionDeadline;
+      const taskDate = rawDate ? new Date(rawDate) : null;
+      if (!taskDate || Number.isNaN(taskDate.getTime())) return false;
+      if (fromDate) {
+        const start = new Date(`${fromDate}T00:00:00`);
+        if (taskDate < start) return false;
+      }
+      if (toDate) {
+        const end = new Date(`${toDate}T23:59:59.999`);
+        if (taskDate > end) return false;
+      }
+    }
+
     return true;
   });
 
@@ -195,6 +212,8 @@ export const TaskMonitoringView: React.FC<Props> = ({
     setSelectedAssignee('ALL');
     setOverdueOnly(false);
     setDueDateFilter('ALL');
+    setFromDate('');
+    setToDate('');
     setActiveTab('ALL');
     setCurrentPage(1);
   };
@@ -208,6 +227,8 @@ export const TaskMonitoringView: React.FC<Props> = ({
     selectedAssignee !== 'ALL' ||
     overdueOnly ||
     dueDateFilter !== 'ALL' ||
+    fromDate ||
+    toDate ||
     activeTab !== 'ALL';
 
   // Pagination calculation
@@ -448,6 +469,32 @@ export const TaskMonitoringView: React.FC<Props> = ({
               <option value="TODAY">Due Today</option>
               <option value="OVERDUE">Overdue Only</option>
             </select>
+
+            {/* From Date / To Date Range Filter */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <label className="text-[11px] font-semibold text-slate-500">{t('filter.from', 'From')}:</label>
+              <input
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+              <label className="text-[11px] font-semibold text-slate-500 ml-1">{t('filter.to', 'To')}:</label>
+              <input
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
 
             {/* Overdue Checkbox Toggle */}
             <label className="flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700">

@@ -20,11 +20,13 @@ import {
   Bell,
   Sparkles,
   User,
+  CalendarClock,
 } from 'lucide-react';
 
 export type NavigationPage =
   | 'analytics'
   | 'sop-management'
+  | 'automated-schedules'
   | 'dispatch'
   | 'task-monitoring'
   | 'submissions'
@@ -102,6 +104,12 @@ export const Sidebar: React.FC<Props> = ({
           label: t('nav.dispatch'),
           icon: Send,
           visible: isExecutive || isStoreManager || isFloorAssociate,
+        },
+        {
+          id: 'automated-schedules' as NavigationPage,
+          label: t('nav.automatedSchedules', 'Automated Schedules'),
+          icon: CalendarClock,
+          visible: isExecutive || isStoreManager,
         },
         {
           id: 'sop-management' as NavigationPage,

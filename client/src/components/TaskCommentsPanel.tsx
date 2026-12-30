@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { TaskComment } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { useLanguage } from '../context/LanguageContext';
-import { Mic, Square, Send, Trash2, MessageSquare, Loader2, Volume2, AlertCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { Mic, Square, Send, Trash2, Download, MessageSquare, Loader2, Volume2, AlertCircle } from 'lucide-react';
 
 interface Props {
   taskId: string;
@@ -53,7 +54,9 @@ export const TaskCommentsPanel: React.FC<Props> = ({
   compact = false,
 }) => {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [text, setText] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
@@ -198,6 +201,50 @@ export const TaskCommentsPanel: React.FC<Props> = ({
     }
   };
 
+  const handleDownloadVoice = async (voiceUrl: string) => {
+    try {
+      const fullUrl = resolveAssetUrl(voiceUrl);
+      const downloadUrl = `${fullUrl}${fullUrl.includes('?') ? '&' : '?'}download=1`;
+      const filename = voiceUrl.split('/').pop() || `voice-message-${Date.now()}.webm`;
+      const res = await fetch(downloadUrl);
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+    } catch {
+      const fallback = resolveAssetUrl(voiceUrl);
+      window.open(`${fallback}${fallback.includes('?') ? '&' : '?'}download=1`, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleDeleteComment = async (comment: TaskComment) => {
+    if (!comment._id) return;
+    const confirmed = window.confirm(
+      t('comments.deleteConfirm', 'Delete this comment / voice message permanently?')
+    );
+    if (!confirmed) return;
+
+    setDeletingId(comment._id);
+    setError('');
+    try {
+      const res = await api.deleteTaskComment(taskId, comment._id);
+      if (res?.success) {
+        onCommentsUpdated(res.comments || comments.filter((c) => c._id !== comment._id));
+        onToast?.(t('comments.deletedToast', 'Deleted!'));
+      }
+    } catch (err: any) {
+      setError(err.message || 'Could not delete comment.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const cleanAssignee = assignedToName?.replace(/\(.*?\)/g, '').trim();
 
   return (
@@ -226,7 +273,15 @@ export const TaskCommentsPanel: React.FC<Props> = ({
             {t('comments.empty')}
           </div>
         ) : (
-          comments.map((c, idx) => (
+          comments.map((c, idx) => {
+            const currentUserId = user?.id || (user as any)?._id;
+            const canDelete =
+              Boolean(c._id) &&
+              (user?.role === 'SUPER_ADMIN' ||
+                (currentUserId && String(c.authorUserId) === String(currentUserId)));
+            const isDeleting = deletingId === c._id;
+
+            return (
             <div
               key={c._id || idx}
               className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs"
@@ -245,16 +300,34 @@ export const TaskCommentsPanel: React.FC<Props> = ({
                     </span>
                   </div>
                 </div>
-                <span className="text-[10px] text-slate-400 shrink-0 font-mono">
-                  {c.createdAt
-                    ? new Date(c.createdAt).toLocaleString([], {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : ''}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {c.createdAt
+                      ? new Date(c.createdAt).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : ''}
+                  </span>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => handleDeleteComment(c)}
+                      title={t('comments.deleteVoice', 'Delete')}
+                      aria-label={t('comments.deleteVoice', 'Delete')}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50"
+                    >
+                      {isDeleting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {c.text && (
@@ -262,17 +335,40 @@ export const TaskCommentsPanel: React.FC<Props> = ({
               )}
 
               {c.voiceUrl && (
-                <div className="p-2 rounded-xl bg-white border border-indigo-200 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-700 px-1">
-                    <span className="flex items-center gap-1">
-                      <Volume2 className="w-3.5 h-3.5" />
+                <div className="p-2 rounded-xl bg-white border border-indigo-200 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-indigo-700 px-1">
+                    <span className="flex items-center gap-1 min-w-0 truncate">
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" />
                       {t('comments.voiceMessage')}
+                      {c.voiceDurationSec !== undefined && (
+                        <span className="font-mono text-slate-500 ml-1">
+                          ({formatDuration(c.voiceDurationSec)})
+                        </span>
+                      )}
                     </span>
-                    {c.voiceDurationSec !== undefined && (
-                      <span className="font-mono text-slate-500">
-                        {formatDuration(c.voiceDurationSec)}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadVoice(c.voiceUrl!)}
+                        title={t('comments.downloadVoice', 'Download')}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold transition-colors"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{t('comments.downloadVoice', 'Download')}</span>
+                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDeleteComment(c)}
+                          title={t('comments.deleteVoice', 'Delete')}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>{t('comments.deleteVoice', 'Delete')}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <audio
                     controls
@@ -283,7 +379,8 @@ export const TaskCommentsPanel: React.FC<Props> = ({
                 </div>
               )}
             </div>
-          ))
+            );
+          })
         )}
       </div>
 

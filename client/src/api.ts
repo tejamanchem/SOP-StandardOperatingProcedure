@@ -213,6 +213,75 @@ export const api = {
     return handleResponse<any>(res);
   },
 
+  async deleteTaskComment(taskId: string, commentId: string) {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/comments/${commentId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  // Automated Daily SOP Schedules
+  async getSchedules() {
+    const res = await fetch(`${API_BASE}/schedules`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async createSchedule(payload: {
+    sopDefinitionId: string;
+    storeId: string;
+    name?: string;
+    assignedUserIds: string[];
+    runTime: string;
+    daysOfWeek: number[];
+    completionDeadlineMinutes: number;
+    ackDeadlineMinutes?: number;
+    priority?: string;
+    isActive?: boolean;
+  }) {
+    const res = await fetch(`${API_BASE}/schedules`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async updateSchedule(id: string, payload: any) {
+    const res = await fetch(`${API_BASE}/schedules/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async toggleSchedule(id: string) {
+    const res = await fetch(`${API_BASE}/schedules/${id}/toggle`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async deleteSchedule(id: string) {
+    const res = await fetch(`${API_BASE}/schedules/${id}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async runScheduleNow(id: string) {
+    const res = await fetch(`${API_BASE}/schedules/${id}/run-now`, {
+      method: 'POST',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
   async reviewTask(taskId: string, decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED', remarks: string) {
     const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
       method: 'POST',

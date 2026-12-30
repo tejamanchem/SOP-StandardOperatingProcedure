@@ -36,6 +36,8 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
   const [selectedDept, setSelectedDept] = useState<string>('ALL');
   const [selectedStore, setSelectedStore] = useState<string>('ALL');
   const [selectedEmployee, setSelectedEmployee] = useState<string>('ALL');
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   // Pagination
@@ -126,6 +128,14 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
       if (storeId !== selectedStore) return false;
     }
 
+    if (fromDate || toDate) {
+      const rawDate = t.timestamps?.submittedAt || t.timestamps?.assignedAt;
+      const d = rawDate ? new Date(rawDate) : null;
+      if (!d || Number.isNaN(d.getTime())) return false;
+      if (fromDate && d < new Date(`${fromDate}T00:00:00`)) return false;
+      if (toDate && d > new Date(`${toDate}T23:59:59.999`)) return false;
+    }
+
     return true;
   });
 
@@ -134,12 +144,20 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
     setSelectedDept('ALL');
     setSelectedStore('ALL');
     setSelectedEmployee('ALL');
+    setFromDate('');
+    setToDate('');
     setCategoryTab('ALL');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
-    search || selectedDept !== 'ALL' || selectedStore !== 'ALL' || selectedEmployee !== 'ALL' || categoryTab !== 'ALL';
+    search ||
+    selectedDept !== 'ALL' ||
+    selectedStore !== 'ALL' ||
+    selectedEmployee !== 'ALL' ||
+    fromDate ||
+    toDate ||
+    categoryTab !== 'ALL';
 
   const totalPages = Math.ceil(filteredTasks.length / pageSize) || 1;
   const paginatedTasks = filteredTasks.slice(
@@ -296,6 +314,31 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
                 </option>
               ))}
             </select>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <label className="text-[11px] font-semibold text-slate-500">{tx('filter.from', 'From')}:</label>
+              <input
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+              <label className="text-[11px] font-semibold text-slate-500 ml-1">{tx('filter.to', 'To')}:</label>
+              <input
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
 
             {hasActiveFilters && (
               <button

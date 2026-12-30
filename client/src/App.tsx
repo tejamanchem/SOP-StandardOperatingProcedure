@@ -7,6 +7,7 @@ import { TaskMonitoringView } from './pages/TaskMonitoringView';
 import { SubmissionsView } from './pages/SubmissionsView';
 import { MyTasksView } from './pages/MyTasksView';
 import { DispatchTasksView } from './pages/DispatchTasksView';
+import { AutomatedSchedulesView } from './pages/AutomatedSchedulesView';
 import { SOPManagementView } from './pages/SOPManagementView';
 import { StoresTeamsView } from './pages/StoresTeamsView';
 import { IntegrationsView } from './pages/IntegrationsView';
@@ -286,6 +287,12 @@ export const AppContent: React.FC = () => {
           {activePage === 'dispatch' && (
             <ProtectedRoute permission={Permission.DISPATCH_TO_EMPLOYEE} onGoHome={() => setActivePage('my-tasks')}>
               <DispatchTasksView key={refreshTrigger} />
+            </ProtectedRoute>
+          )}
+
+          {activePage === 'automated-schedules' && (
+            <ProtectedRoute permission={Permission.DISPATCH_TO_EMPLOYEE} onGoHome={() => setActivePage('my-tasks')}>
+              <AutomatedSchedulesView key={refreshTrigger} />
             </ProtectedRoute>
           )}
 

@@ -55,6 +55,11 @@ const pageTitles: Record<NavigationPage, { title: string; category: string; desc
     title: 'Dispatch SOP Tasks',
     description: 'Configure and assign operational tasks to floor staff and teams.',
   },
+  'automated-schedules': {
+    category: 'Management',
+    title: 'Automated Daily SOPs',
+    description: 'Schedule daily recurring SOP tasks assigned automatically at a set time.',
+  },
   'sop-management': {
     category: 'Management',
     title: 'SOP Management',
@@ -103,6 +108,7 @@ export const Header: React.FC<Props> = ({
     submissions: 'nav.submissions',
     'my-tasks': 'nav.myTasks',
     dispatch: 'nav.dispatch',
+    'automated-schedules': 'nav.automatedSchedules',
     'sop-management': 'nav.sopManagement',
     'stores-teams': 'nav.storesTeams',
     notifications: 'nav.notifications',

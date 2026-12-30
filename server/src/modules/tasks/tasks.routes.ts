@@ -9,6 +9,7 @@ import {
   uploadEvidencePhoto,
   uploadVoiceNote,
   addTaskComment,
+  deleteTaskComment,
   reviewTask,
   reassignTask,
   manualApproveTask,
@@ -46,6 +47,7 @@ router.post('/:taskId/submit', submitTask);
 router.post('/upload-photo', handlePhotoUpload, uploadEvidencePhoto);
 router.post('/upload-voice', handleAudioUpload, uploadVoiceNote);
 router.post('/:taskId/comments', addTaskComment);
+router.delete('/:taskId/comments/:commentId', deleteTaskComment);
 
 // Reviews & Manual Approval: EXCLUSIVELY Super Admin
 router.post('/:taskId/review', requirePermission(Permission.APPROVE_SUBMISSION), reviewTask);

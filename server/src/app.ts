@@ -7,6 +7,7 @@ import sopRoutes from './modules/sops/sops.routes.js';
 import taskRoutes from './modules/tasks/tasks.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
+import scheduleRoutes from './modules/schedules/schedules.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { MediaFile } from './models/MediaFile.js';
 
@@ -28,6 +29,10 @@ app.get('/uploads/:filename', async (req, res, next) => {
       res.setHeader('Content-Type', file.mimeType);
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.setHeader('Accept-Ranges', 'bytes');
+      if (req.query.download === '1' || req.query.download === 'true') {
+        const safeName = path.basename(file.filename).replace(/[^a-zA-Z0-9._-]/g, '_');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+      }
 
       if (range && /^bytes=\d*-\d*$/.test(range)) {
         const [startStr, endStr] = range.replace('bytes=', '').split('-');
@@ -68,6 +73,7 @@ app.use('/api/v1/sops', sopRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/schedules', scheduleRoutes);
 
 // JSON 404 handler for unknown API routes (never return HTML <!DOCTYPE html>)
 app.use('/api', (req, res) => {

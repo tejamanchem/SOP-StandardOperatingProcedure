@@ -1,10 +1,13 @@
 import { Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import { SOPInstance, TaskStatus } from '../../models/SOPInstance.js';
 import { SOPDefinition } from '../../models/SOPDefinition.js';
 import { User } from '../../models/User.js';
 import { Store } from '../../models/Store.js';
 import { Department } from '../../models/Department.js';
 import { AuditLog } from '../../models/AuditLog.js';
+import { MediaFile } from '../../models/MediaFile.js';
 import { AuthRequest } from '../../middleware/auth.js';
 import { persistUploadedFile } from '../../middleware/upload.js';
 import { createNotification } from '../notifications/notifications.controller.js';
@@ -818,6 +821,82 @@ export async function addTaskComment(req: AuthRequest, res: Response): Promise<v
     res.status(201).json({
       success: true,
       comment: savedComment,
+      comments: task.comments,
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+export async function deleteTaskComment(req: AuthRequest, res: Response): Promise<void> {
+  try {
+    const { taskId, commentId } = req.params;
+    const actor = req.user!;
+
+    const task = await SOPInstance.findById(taskId);
+    if (!task) {
+      res.status(404).json({ success: false, message: 'Task not found.' });
+      return;
+    }
+
+    const idx = (task.comments || []).findIndex(
+      (c: any) => c._id && c._id.toString() === commentId
+    );
+    if (idx === -1) {
+      res.status(404).json({ success: false, message: 'Comment or voice message not found.' });
+      return;
+    }
+
+    const target: any = task.comments![idx];
+    const isAuthor = target.authorUserId && target.authorUserId.toString() === actor._id.toString();
+    const isSuperAdmin = actor.role === UserRole.SUPER_ADMIN;
+
+    if (!isAuthor && !isSuperAdmin) {
+      res.status(403).json({
+        success: false,
+        message: 'Only the author or Super Admin can delete this comment or voice message.',
+      });
+      return;
+    }
+
+    const voiceUrl: string = target.voiceUrl || '';
+    task.comments!.splice(idx, 1);
+    await task.save();
+
+    // Clean up orphaned voice media from MongoDB & disk
+    if (voiceUrl && voiceUrl.startsWith('/uploads/')) {
+      const filename = path.basename(voiceUrl);
+      const stillReferenced = await SOPInstance.exists({ 'comments.voiceUrl': voiceUrl });
+      if (!stillReferenced) {
+        await MediaFile.deleteOne({ filename }).catch(() => {});
+        try {
+          const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+          const fullPath = path.join(uploadDir, filename);
+          if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+        } catch {
+          // Non-fatal on ephemeral filesystems
+        }
+      }
+    }
+
+    await AuditLog.create({
+      organizationId: task.organizationId,
+      storeId: task.storeId,
+      actorId: actor._id,
+      actorName: actor.fullName,
+      actorRole: actor.role,
+      action: 'TASK_COMMENT_DELETED',
+      entityType: 'SOP_INSTANCE',
+      entityId: task._id,
+      details: {
+        commentId,
+        hadVoice: Boolean(voiceUrl),
+      },
+    });
+
+    res.json({
+      success: true,
+      message: 'Comment / voice message deleted.',
       comments: task.comments,
     });
   } catch (error: any) {

@@ -4,6 +4,7 @@ dotenv.config();
 import { app } from './app.js';
 import { connectDB } from './config/db.js';
 import { processTaskReminders } from './modules/notifications/notifications.controller.js';
+import { processAutomatedSchedules } from './modules/schedules/schedules.controller.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -14,9 +15,13 @@ async function bootstrap() {
     console.log(`[AVANI SOP Server] Health check available at http://localhost:${PORT}/health`);
   });
 
-  // Start background task reminders engine (checks every 60 seconds)
+  // Start background task reminders & daily automated SOP scheduler (checks every 60 seconds)
+  setTimeout(() => {
+    processAutomatedSchedules().catch((e) => console.error('Initial automated SOP scheduler error:', e));
+  }, 5000);
   setInterval(() => {
     processTaskReminders().catch((e) => console.error('Task reminder error:', e));
+    processAutomatedSchedules().catch((e) => console.error('Automated SOP scheduler error:', e));
   }, 60 * 1000);
 }
 
