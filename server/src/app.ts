@@ -8,6 +8,7 @@ import taskRoutes from './modules/tasks/tasks.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import scheduleRoutes from './modules/schedules/schedules.routes.js';
+import messageRoutes from './modules/messages/messages.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { MediaFile } from './models/MediaFile.js';
 
@@ -74,6 +75,7 @@ app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/schedules', scheduleRoutes);
+app.use('/api/v1/messages', messageRoutes);
 
 // JSON 404 handler for unknown API routes (never return HTML <!DOCTYPE html>)
 app.use('/api', (req, res) => {

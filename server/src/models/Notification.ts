@@ -10,14 +10,16 @@ export type NotificationType =
   | 'RESUBMISSION_REQUESTED'
   | 'TASK_REASSIGNED'
   | 'TASK_ESCALATED'
-  | 'TASK_COMMENT';
+  | 'TASK_COMMENT'
+  | 'DIRECT_MESSAGE'
+  | 'INCOMING_CALL';
 
 export interface INotification extends Document {
   recipientUserId: Types.ObjectId;
   type: NotificationType;
   title: string;
   message: string;
-  relatedEntityType: 'TASK' | 'SUBMISSION' | 'SOP';
+  relatedEntityType: 'TASK' | 'SUBMISSION' | 'SOP' | 'MESSAGE';
   relatedEntityId?: Types.ObjectId;
   actionUrl?: string;
   isRead: boolean;
@@ -43,13 +45,15 @@ const NotificationSchema = new Schema<INotification>(
         'TASK_REASSIGNED',
         'TASK_ESCALATED',
         'TASK_COMMENT',
+        'DIRECT_MESSAGE',
+        'INCOMING_CALL',
       ],
       required: true,
       index: true,
     },
     title: { type: String, required: true, trim: true },
     message: { type: String, required: true, trim: true },
-    relatedEntityType: { type: String, enum: ['TASK', 'SUBMISSION', 'SOP'], default: 'TASK' },
+    relatedEntityType: { type: String, enum: ['TASK', 'SUBMISSION', 'SOP', 'MESSAGE'], default: 'TASK' },
     relatedEntityId: { type: Schema.Types.ObjectId, index: true },
     actionUrl: { type: String, trim: true },
     isRead: { type: Boolean, default: false, index: true },

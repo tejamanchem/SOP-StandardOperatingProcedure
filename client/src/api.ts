@@ -282,6 +282,98 @@ export const api = {
     return handleResponse<any>(res);
   },
 
+  // Internal Employee Messaging & Free WebRTC Voice Calling
+  async getMessageContacts() {
+    const res = await fetch(`${API_BASE}/messages/contacts`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getUnreadMessageCount() {
+    const res = await fetch(`${API_BASE}/messages/unread-count`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<{ success: boolean; count: number }>(res);
+  },
+
+  async getMessageThread(peerId: string) {
+    const res = await fetch(`${API_BASE}/messages/thread/${peerId}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async sendDirectMessage(
+    peerId: string,
+    payload: { text?: string; voiceUrl?: string; voiceDurationSec?: number }
+  ) {
+    const res = await fetch(`${API_BASE}/messages/thread/${peerId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async deleteDirectMessage(messageId: string) {
+    const res = await fetch(`${API_BASE}/messages/${messageId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async startVoiceCall(calleeId: string, offer: RTCSessionDescriptionInit) {
+    const res = await fetch(`${API_BASE}/messages/calls/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ calleeId, offer }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getIncomingCall() {
+    const res = await fetch(`${API_BASE}/messages/calls/incoming`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async getCallStatus(callId: string) {
+    const res = await fetch(`${API_BASE}/messages/calls/${callId}`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+
+  async answerVoiceCall(callId: string, answer: RTCSessionDescriptionInit) {
+    const res = await fetch(`${API_BASE}/messages/calls/${callId}/answer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ answer }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async sendIceCandidate(callId: string, candidate: RTCIceCandidateInit) {
+    const res = await fetch(`${API_BASE}/messages/calls/${callId}/candidate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ candidate }),
+    });
+    return handleResponse<any>(res);
+  },
+
+  async endVoiceCall(callId: string, reason: 'ENDED' | 'DECLINED' = 'ENDED') {
+    const res = await fetch(`${API_BASE}/messages/calls/${callId}/end`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ reason }),
+    });
+    return handleResponse<any>(res);
+  },
+
   async reviewTask(taskId: string, decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED', remarks: string) {
     const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
       method: 'POST',

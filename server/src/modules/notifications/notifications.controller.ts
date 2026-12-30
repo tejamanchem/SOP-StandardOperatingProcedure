@@ -11,7 +11,7 @@ interface CreateNotificationParams {
   type: NotificationType;
   title: string;
   message: string;
-  relatedEntityType?: 'TASK' | 'SUBMISSION' | 'SOP';
+  relatedEntityType?: 'TASK' | 'SUBMISSION' | 'SOP' | 'MESSAGE';
   relatedEntityId?: Types.ObjectId | string;
   actionUrl?: string;
   deduplicationKey?: string;

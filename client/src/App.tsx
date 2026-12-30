@@ -16,6 +16,7 @@ import { NotificationsView } from './pages/NotificationsView';
 import { TaskExecutionModal } from './components/TaskExecutionModal';
 import { ReviewModal } from './components/ReviewModal';
 import { TaskAssignmentModal } from './components/TaskAssignmentModal';
+import { MessagesWidget } from './components/MessagesWidget';
 import { TaskInstance } from './types';
 import { api } from './api';
 import { ArrowRight, Lock } from 'lucide-react';
@@ -372,6 +373,9 @@ export const AppContent: React.FC = () => {
           onAssigned={triggerRefresh}
         />
       )}
+
+      {/* Floating Internal Messages & Free Voice Call Bubble */}
+      <MessagesWidget />
     </div>
   );
 };

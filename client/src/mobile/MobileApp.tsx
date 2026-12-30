@@ -14,6 +14,7 @@ import { MobileApprovalsScreen } from './MobileApprovalsScreen';
 import { MobileAlertsScreen } from './MobileAlertsScreen';
 import { MobileProfileScreen } from './MobileProfileScreen';
 import { MobileDispatchSheet } from './MobileDispatchSheet';
+import { MessagesWidget } from '../components/MessagesWidget';
 import { Home, ClipboardList, ShieldCheck, Bell, User, Plus } from 'lucide-react';
 
 export const MobileApp: React.FC = () => {
@@ -303,6 +304,9 @@ export const MobileApp: React.FC = () => {
           onToast={showToast}
         />
       )}
+
+      {/* Floating Internal Messages & Free Voice Call Bubble */}
+      <MessagesWidget mobile />
 
       {/* Toast */}
       {toast && (
