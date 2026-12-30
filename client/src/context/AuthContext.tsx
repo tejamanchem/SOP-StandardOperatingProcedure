@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
 import { api } from '../api';
+import { unregisterFcmToken } from '../mobile/nativeNotifications';
 
 interface AuthContextType {
   user: User | null;
@@ -53,6 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    unregisterFcmToken().catch(() => {});
     localStorage.removeItem('avani_token');
     setUser(null);
   };

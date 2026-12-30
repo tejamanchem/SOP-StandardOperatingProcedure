@@ -3,6 +3,11 @@ import { api, resolveAssetUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
+  notifyIncomingCall,
+  cancelCallNotification,
+  notifyIncomingMessage,
+} from '../mobile/nativeNotifications';
+import {
   MessageCircle,
   X,
   ArrowLeft,
@@ -135,6 +140,8 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
   const seenRemoteCandRef = useRef<Set<string>>(new Set());
   const ringCtxRef = useRef<AudioContext | null>(null);
   const ringIntervalRef = useRef<number | null>(null);
+  const prevUnreadRef = useRef<number | null>(null);
+  const activeCallIdRef = useRef<string | null>(null);
 
   const stopRingtone = useCallback(() => {
     if (ringIntervalRef.current) {
@@ -176,6 +183,10 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
 
   const cleanupCall = useCallback((notice?: string) => {
     stopRingtone();
+    if (activeCallIdRef.current) {
+      cancelCallNotification(activeCallIdRef.current).catch(() => {});
+      activeCallIdRef.current = null;
+    }
     if (callPollRef.current) {
       window.clearInterval(callPollRef.current);
       callPollRef.current = null;
@@ -215,9 +226,28 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
     if (!user) return;
     try {
       const res = await api.getUnreadMessageCount();
-      if (res?.success) setUnreadTotal(res.count || 0);
+      if (res?.success) {
+        const nextCount = res.count || 0;
+        if (prevUnreadRef.current !== null && nextCount > prevUnreadRef.current && !open) {
+          // Fetch latest contact preview so notification shows sender name + snippet
+          try {
+            const cRes = await api.getMessageContacts();
+            const top = cRes?.contacts?.find((c: Contact) => c.unreadCount > 0);
+            if (top) {
+              const preview = top.lastMessage?.text || (top.lastMessage?.voiceUrl ? '🎤 Voice message' : 'New message');
+              notifyIncomingMessage(
+                `${top._id}_${Date.now()}`,
+                top.fullName,
+                preview
+              ).catch(() => {});
+            }
+          } catch {}
+        }
+        prevUnreadRef.current = nextCount;
+        setUnreadTotal(nextCount);
+      }
     } catch {}
-  }, [user]);
+  }, [user, open]);
 
   const fetchContacts = useCallback(async () => {
     if (!user) return;
@@ -245,6 +275,9 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
 
   useEffect(() => {
     if (!user) return;
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
     fetchUnread();
     const id = window.setInterval(fetchUnread, 10000);
     return () => window.clearInterval(id);
@@ -256,11 +289,16 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
       try {
         const res = await api.getIncomingCall();
         if (res?.success && res.call && callState === 'IDLE') {
+          activeCallIdRef.current = res.call._id;
           setCallId(res.call._id);
           setCallPeer(res.call.callerId);
           setIncomingOffer(res.call.offer);
           setCallState('INCOMING');
           startRingtone();
+          notifyIncomingCall(
+            res.call._id,
+            res.call.callerId?.fullName || 'AVANI Team Member'
+          ).catch(() => {});
         }
       } catch {}
     };
@@ -606,39 +644,62 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
         </div>
       )}
 
-      {/* Floating Messages Bubble */}
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={t('msg.title')}
-        title={t('msg.title')}
-        className={`fixed z-40 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform border-2 border-white ${
-          mobile ? 'bottom-24 right-4' : 'bottom-6 right-6'
-        }`}
-        style={{ background: 'linear-gradient(135deg, #4F46E5, #1E3A8A)' }}
-      >
-        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
-        {!open && unreadTotal > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow">
-            {unreadTotal > 99 ? '99+' : unreadTotal}
-          </span>
-        )}
-      </button>
-
-      {/* Messages Drawer / Panel */}
-      {open && (
-        <div
-          className={`fixed z-50 bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden ${
+      {/* Floating Messages Bubble — LEFT on mobile (opposite Dispatch on right), bottom-right on desktop */}
+      {!(mobile && open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-label={t('msg.title')}
+          title={t('msg.title')}
+          className={`fixed z-30 text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform border-2 border-white ${
             mobile
-              ? 'inset-3 bottom-24 rounded-3xl'
-              : 'bottom-24 right-6 w-[380px] h-[540px] max-h-[80vh] rounded-3xl'
+              ? 'left-4 bottom-24 h-12 px-4 rounded-2xl gap-2 text-xs font-bold'
+              : 'right-6 bottom-6 w-14 h-14 rounded-full'
           }`}
+          style={{
+            background: 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
+            boxShadow: '0 10px 25px -5px rgba(13,148,136,0.5)',
+          }}
         >
-          {/* Header */}
+          {open ? (
+            <X className="w-6 h-6" />
+          ) : (
+            <>
+              <MessageCircle className={mobile ? 'w-4 h-4' : 'w-6 h-6'} strokeWidth={2.2} />
+              {mobile && <span>Chat</span>}
+            </>
+          )}
+          {!open && unreadTotal > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow border border-white">
+              {unreadTotal > 99 ? '99+' : unreadTotal}
+            </span>
+          )}
+        </button>
+      )}
+
+      {/* Messages Screen (full-screen native sheet on mobile, crisp floating card on desktop) */}
+      {open && (
+        <>
+          {!mobile && (
+            <div
+              className="fixed inset-0 z-40 bg-transparent"
+              onClick={() => setOpen(false)}
+            />
+          )}
           <div
-            className="px-4 py-3.5 text-white flex items-center justify-between gap-2 shrink-0"
-            style={{ background: 'linear-gradient(135deg, #172554, #1E3A8A)' }}
+            className={`fixed flex flex-col overflow-hidden bg-white ${
+              mobile
+                ? 'inset-0 z-[70] h-[100dvh] w-screen'
+                : 'bottom-24 right-6 z-50 w-[390px] h-[540px] max-h-[calc(100vh-120px)] rounded-2xl border border-slate-200/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)]'
+            }`}
           >
+            {/* Header */}
+            <div
+              className={`px-4 py-3.5 text-white flex items-center justify-between gap-2 shrink-0 shadow-sm ${
+                mobile ? 'mobile-safe-top' : ''
+              }`}
+              style={{ background: 'linear-gradient(135deg, #172554 0%, #1E3A8A 100%)' }}
+            >
             {activePeer ? (
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <button
@@ -716,7 +777,7 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+              <div className={`flex-1 overflow-y-auto divide-y divide-slate-100 ${mobile ? 'mobile-safe-bottom' : ''}`}>
                 {loadingContacts ? (
                   <div className="py-12 flex items-center justify-center text-xs text-slate-400 gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" /> {t('loading')}
@@ -780,13 +841,20 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
           ) : (
             <div className="flex-1 flex flex-col min-h-0">
               {/* Chat Messages */}
-              <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50/70">
+              <div
+                className="flex-1 overflow-y-auto p-3.5 space-y-2.5"
+                style={{
+                  backgroundColor: '#EEF2F6',
+                  backgroundImage: 'radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 0)',
+                  backgroundSize: '18px 18px',
+                }}
+              >
                 {loadingThread ? (
                   <div className="py-12 flex items-center justify-center text-xs text-slate-400 gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" /> {t('loading')}
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-slate-400">{t('msg.noMessages')}</div>
+                  <div className="py-12 text-center text-xs text-slate-500">{t('msg.noMessages')}</div>
                 ) : (
                   messages.map((m) => {
                     const mine = String(m.senderId) === String(myId);
@@ -794,10 +862,10 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
                     return (
                       <div key={m._id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                         <div
-                          className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs shadow-xs space-y-1.5 ${
+                          className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs shadow-sm space-y-1.5 ${
                             mine
-                              ? 'bg-indigo-600 text-white rounded-br-sm'
-                              : 'bg-white border border-slate-200 text-slate-900 rounded-bl-sm'
+                              ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-br-md'
+                              : 'bg-white border border-slate-200/80 text-slate-900 rounded-bl-md'
                           }`}
                         >
                           {m.text && <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>}
@@ -876,7 +944,11 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
               )}
 
               {/* Composer */}
-              <div className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+              <div
+                className={`px-3 py-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0 ${
+                  mobile ? 'mobile-safe-bottom' : ''
+                }`}
+              >
                 <input
                   type="text"
                   value={draft}
@@ -888,14 +960,14 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
                     }
                   }}
                   placeholder={t('msg.placeholder')}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
+                  className="flex-1 bg-slate-100 border border-slate-200/80 rounded-full px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500"
                 />
                 {!recording && (
                   <button
                     type="button"
                     onClick={startVoiceRec}
                     title={t('comments.recordVoice')}
-                    className="p-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0"
+                    className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0 active:scale-95"
                   >
                     <Mic className="w-4 h-4" />
                   </button>
@@ -904,14 +976,15 @@ export const MessagesWidget: React.FC<Props> = ({ mobile = false }) => {
                   type="button"
                   disabled={sending || recording || (!draft.trim() && !voiceBlob)}
                   onClick={handleSendMsg}
-                  className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 disabled:opacity-50"
+                  className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </div>
             </div>
           )}
-        </div>
+          </div>
+        </>
       )}
 
       {/* Global Incoming / Active Free WebRTC Voice Call Overlay */}

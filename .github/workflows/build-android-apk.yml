@@ -90,6 +90,25 @@ jobs:
       - name: Sync web build into Capacitor Android project
         run: npx cap sync android
 
+      - name: Configure google-services.json for Firebase Push (FCM)
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          TARGET="android/app/google-services.json"
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            if echo "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > "$TARGET"
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > "$TARGET"
+            fi
+            echo "Wrote $TARGET from GOOGLE_SERVICES_JSON secret."
+          elif [ -f "$TARGET" ]; then
+            echo "Using repository $TARGET for FCM."
+          else
+            echo "::warning::No google-services.json found; background FCM push will be disabled in this APK."
+          fi
+
       - name: Disable cleartext HTTP for production HTTPS builds
         if: ${{ inputs.allow_cleartext != true }}
         run: |

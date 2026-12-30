@@ -201,7 +201,9 @@ export type NotificationType =
   | 'RESUBMISSION_REQUESTED'
   | 'TASK_REASSIGNED'
   | 'TASK_ESCALATED'
-  | 'TASK_COMMENT';
+  | 'TASK_COMMENT'
+  | 'DIRECT_MESSAGE'
+  | 'INCOMING_CALL';
 
 export interface NotificationItem {
   _id: string;
@@ -209,7 +211,7 @@ export interface NotificationItem {
   type: NotificationType;
   title: string;
   message: string;
-  relatedEntityType?: 'TASK' | 'SUBMISSION' | 'SOP';
+  relatedEntityType?: 'TASK' | 'SUBMISSION' | 'SOP' | 'MESSAGE';
   relatedEntityId?: string;
   actionUrl?: string;
   isRead: boolean;

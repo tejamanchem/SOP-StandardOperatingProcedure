@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "520949671635",
+    "project_id": "avani-sop",
+    "storage_bucket": "avani-sop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:520949671635:android:f02b7f7c31cdf68e561626",
+        "android_client_info": {
+          "package_name": "com.avani.sop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq5-eU5qkV_Gvd6YJ5EigXaWxxRLQs_qU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

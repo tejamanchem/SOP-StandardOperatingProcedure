@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { api } from '../api';
 import { NotificationItem, TaskInstance } from '../types';
 import { MobileTab } from './mobileTypes';
-import { initNativeNotifications, notifyNewAlerts } from './nativeNotifications';
+import { initNativeNotifications, notifyNewAlerts, syncFcmTokenForSession } from './nativeNotifications';
 import { MobileLoginScreen } from './MobileLoginScreen';
 import { MobileHomeScreen } from './MobileHomeScreen';
 import { MobileTasksScreen } from './MobileTasksScreen';
@@ -90,6 +90,7 @@ export const MobileApp: React.FC = () => {
         setTab('alerts');
       }
     });
+    syncFcmTokenForSession();
     loadTasks();
     loadNotifications();
     const id = setInterval(() => {
@@ -242,7 +243,7 @@ export const MobileApp: React.FC = () => {
         <button
           type="button"
           onClick={() => setDispatchOpen(true)}
-          className="fixed right-4 bottom-24 z-30 px-4 py-3 rounded-2xl text-white font-bold text-xs flex items-center gap-1.5 shadow-xl active:scale-95 transition-transform"
+          className="fixed right-4 bottom-24 z-30 h-12 px-4 rounded-2xl text-white font-bold text-xs flex items-center gap-1.5 shadow-xl active:scale-95 transition-transform"
           style={{
             background: 'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)',
             boxShadow: '0 10px 25px -5px rgba(79,70,229,0.55)',

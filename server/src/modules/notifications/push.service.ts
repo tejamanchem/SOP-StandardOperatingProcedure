@@ -95,6 +95,9 @@ export async function sendPushToUser(
     const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
     const invalidTokens: string[] = [];
 
+    const isCall = payload.data?.type === 'INCOMING_CALL';
+    const channelId = isCall ? 'avani_sop_calls_v1' : 'avani_sop_alerts_v2';
+
     await Promise.all(
       tokens.map(async (token) => {
         const res = await fetch(endpoint, {
@@ -112,9 +115,13 @@ export async function sendPushToUser(
               },
               android: {
                 priority: 'HIGH',
+                ...(isCall ? { ttl: '45s' } : {}),
                 notification: {
-                  channel_id: 'avani_sop_alerts_v2',
-                  sound: 'default',
+                  channel_id: channelId,
+                  default_sound: true,
+                  default_vibrate_timings: true,
+                  notification_priority: isCall ? 'PRIORITY_MAX' : 'PRIORITY_HIGH',
+                  visibility: 'PUBLIC',
                 },
               },
               data: payload.data || {},
