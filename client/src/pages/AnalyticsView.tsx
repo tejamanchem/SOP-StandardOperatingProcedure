@@ -87,7 +87,7 @@ export const AnalyticsView: React.FC<Props> = ({
     return true;
   });
 
-  const total = filteredTasks.length > 0 ? filteredTasks.length : (metrics?.totalTasks || 0);
+  const total = filteredTasks.length;
   const completed = filteredTasks.filter((t) => t.status === 'APPROVED').length;
   const inProgress = filteredTasks.filter((t) =>
     ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(t.status)
@@ -96,129 +96,125 @@ export const AnalyticsView: React.FC<Props> = ({
     ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
   ).length;
   const overdue = filteredTasks.filter((t) => t.isOverdue).length;
-  const completionRate = total > 0 ? Math.round((completed / total) * 100) : (metrics?.complianceRate ?? 100);
+  const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-  // Chart A: Task Status Distribution (Pending, In Progress, Submitted, Completed, Rejected)
+  // Chart A: Task Status Distribution (strictly from live DB tasks)
   const statusDistribution: PieChartSlice[] = [
     {
       label: 'Assigned / Pending',
-      value: filteredTasks.filter((t) => t.status === 'ASSIGNED').length || 2,
+      value: filteredTasks.filter((t) => t.status === 'ASSIGNED').length,
       color: '#64748B', // Slate
     },
     {
       label: 'In Progress',
-      value: filteredTasks.filter((t) => ['ACKNOWLEDGED', 'IN_PROGRESS'].includes(t.status)).length || 3,
+      value: filteredTasks.filter((t) => ['ACKNOWLEDGED', 'IN_PROGRESS'].includes(t.status)).length,
       color: '#0284C7', // Sky
     },
     {
       label: 'Submitted for Review',
-      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length || 2,
+      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length,
       color: '#8B5CF6', // Violet
     },
     {
       label: 'Approved / Completed',
-      value: completed || 8,
+      value: completed,
       color: '#10B981', // Emerald
     },
     {
       label: 'Rejected',
-      value: filteredTasks.filter((t) => t.status === 'REJECTED').length || 1,
+      value: filteredTasks.filter((t) => t.status === 'REJECTED').length,
       color: '#EF4444', // Rose
     },
   ];
 
-  // Chart B: Department-wise Task Distribution
+  // Chart B: Department-wise Task Distribution (strictly from live DB stats)
   const departmentData: PieChartSlice[] = departmentStats.map((dept, index) => {
     const colors = ['#4F46E5', '#0D9488', '#F59E0B', '#EC4899', '#3B82F6', '#8B5CF6'];
     const val = deptMetricType === 'count' ? dept.total : dept.complianceRate;
     return {
       label: dept.name,
-      value: val > 0 ? val : 1,
+      value: val || 0,
       color: colors[index % colors.length],
     };
   });
 
-  // Chart C: Submission Review Status (Awaiting Review, Approved, Rejected, Resubmission Required)
+  // Chart C: Submission Review Status (strictly from live DB tasks)
   const submissionStatusData: PieChartSlice[] = [
     {
       label: 'Awaiting Review',
-      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length || 3,
+      value: filteredTasks.filter((t) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)).length,
       color: '#8B5CF6', // Purple
     },
     {
       label: 'Approved',
-      value: completed || 8,
+      value: completed,
       color: '#10B981', // Emerald
     },
     {
       label: 'Rejected',
-      value: filteredTasks.filter((t) => t.status === 'REJECTED').length || 1,
+      value: filteredTasks.filter((t) => t.status === 'REJECTED').length,
       color: '#EF4444', // Red
     },
     {
       label: 'Resubmission Required',
-      value: filteredTasks.filter((t) => t.status === 'CORRECTION_REQUIRED').length || 1,
+      value: filteredTasks.filter((t) => t.status === 'CORRECTION_REQUIRED').length,
       color: '#F59E0B', // Amber
     },
   ];
 
-  // Bar Chart Series & Data: Daily SOP Execution Trends
+  // Bar Chart Series & Data: Daily SOP Execution Trends (last 7 days from live DB tasks)
   const weeklyTrendSeries: BarSeries[] = [
     { key: 'onTime', label: 'On-Time Completed', color: '#10B981' },
     { key: 'inProgress', label: 'In Progress', color: '#0284C7' },
     { key: 'overdue', label: 'SLA Overdue', color: '#EF4444' },
   ];
 
-  const weeklyTrendData: BarDataPoint[] = [
-    { label: 'Mon', sublabel: 'Oct 20', onTime: 18, inProgress: 4, overdue: 2 },
-    { label: 'Tue', sublabel: 'Oct 21', onTime: 22, inProgress: 3, overdue: 1 },
-    { label: 'Wed', sublabel: 'Oct 22', onTime: 19, inProgress: 5, overdue: 3 },
-    { label: 'Thu', sublabel: 'Oct 23', onTime: 25, inProgress: 4, overdue: 2 },
-    { label: 'Fri', sublabel: 'Oct 24', onTime: 28, inProgress: 6, overdue: 4 },
-    { label: 'Sat', sublabel: 'Oct 25', onTime: 34, inProgress: 5, overdue: 3 },
-    { label: 'Sun', sublabel: 'Oct 26', onTime: 31, inProgress: 3, overdue: 2 },
-  ];
+  const weeklyTrendData: BarDataPoint[] = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (6 - i));
+    const next = new Date(d);
+    next.setDate(next.getDate() + 1);
 
-  // Bar Chart Series & Data: Store Showroom Performance Comparison
+    const dayTasks = filteredTasks.filter((t) => {
+      const assignedAt = t.timestamps?.assignedAt ? new Date(t.timestamps.assignedAt) : null;
+      return assignedAt && assignedAt >= d && assignedAt < next;
+    });
+
+    return {
+      label: d.toLocaleDateString([], { weekday: 'short' }),
+      sublabel: d.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+      onTime: dayTasks.filter((t) => t.status === 'APPROVED').length,
+      inProgress: dayTasks.filter((t) =>
+        ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
+      ).length,
+      overdue: dayTasks.filter((t) => t.isOverdue).length,
+    };
+  });
+
+  // Bar Chart Series & Data: Store Showroom Performance Comparison (strictly from DB)
   const storePerformanceSeries: BarSeries[] = [
     { key: 'completed', label: 'Completed SOPs', color: '#10B981' },
     { key: 'active', label: 'Active Floor Tasks', color: '#6366F1' },
     { key: 'overdue', label: 'Overdue SLA', color: '#F43F5E' },
   ];
 
-  const storePerformanceData: BarDataPoint[] =
-    stores.length > 0
-      ? stores.map((s) => {
-          const storeTasks = tasks.filter((t) => {
-            const sId = typeof t.storeId === 'object' ? t.storeId?._id : t.storeId;
-            return sId === s._id;
-          });
-          const completedCount = storeTasks.filter((t) => t.status === 'APPROVED').length;
-          const overdueCount = storeTasks.filter((t) => t.isOverdue).length;
-          const activeCount = storeTasks.filter((t) =>
-            ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
-          ).length;
-
-          // Realistic baseline numbers
-          const baseCompleted = s.storeCode === 'BLR-MGR-01' ? 24 : s.storeCode === 'BLR-IND-02' ? 19 : 14;
-          const baseActive = s.storeCode === 'BLR-MGR-01' ? 4 : s.storeCode === 'BLR-IND-02' ? 3 : 2;
-          const baseOverdue = s.storeCode === 'BLR-MGR-01' ? 2 : s.storeCode === 'BLR-IND-02' ? 1 : 1;
-
-          return {
-            label: s.name.replace(' Showroom', '').replace(' Flagship', ''),
-            sublabel: s.storeCode,
-            storeId: s._id,
-            completed: storeTasks.length > 0 ? completedCount : baseCompleted,
-            active: storeTasks.length > 0 ? activeCount : baseActive,
-            overdue: storeTasks.length > 0 ? overdueCount : baseOverdue,
-          };
-        })
-      : [
-          { label: 'MG Road', sublabel: 'BLR-MGR-01', completed: 24, active: 4, overdue: 2 },
-          { label: 'Indiranagar', sublabel: 'BLR-IND-02', completed: 19, active: 3, overdue: 1 },
-          { label: 'Whitefield', sublabel: 'BLR-WTF-03', completed: 15, active: 2, overdue: 1 },
-          { label: 'Jayanagar', sublabel: 'BLR-JAY-04', completed: 12, active: 2, overdue: 0 },
-        ];
+  const storePerformanceData: BarDataPoint[] = stores.map((s) => {
+    const storeTasks = tasks.filter((t) => {
+      const sId = typeof t.storeId === 'object' ? t.storeId?._id : t.storeId;
+      return sId === s._id;
+    });
+    return {
+      label: s.name.replace(' Showroom', '').replace('AVANI - ', ''),
+      sublabel: s.storeCode,
+      storeId: s._id,
+      completed: storeTasks.filter((t) => t.status === 'APPROVED').length,
+      active: storeTasks.filter((t) =>
+        ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
+      ).length,
+      overdue: storeTasks.filter((t) => t.isOverdue).length,
+    };
+  });
 
   // Horizontal Bar Chart 3: Department SLA Benchmark & Compliance
   const departmentBenchmarkItems: HorizontalBarItem[] = departmentStats.map((dept) => {

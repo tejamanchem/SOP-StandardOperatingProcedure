@@ -424,7 +424,7 @@ export const DispatchTasksView: React.FC = () => {
               </div>
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Showroom Store</span>
-                <span className="font-bold text-slate-900">{stores.find((s) => s._id === selectedStoreId)?.name || 'Flagship Banjara Hills'}</span>
+                <span className="font-bold text-slate-900">{stores.find((s) => s._id === selectedStoreId)?.name || '—'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Completion Window</span>
@@ -484,7 +484,7 @@ export const DispatchTasksView: React.FC = () => {
                     <div className="font-medium text-slate-900">{task.assignedUserId?.fullName}</div>
                     <span className="text-[10px] text-slate-500">{task.assignedUserId?.role}</span>
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600">{task.storeId?.name || 'Flagship Banjara Hills'}</td>
+                  <td className="py-3.5 px-4 text-slate-600">{task.storeId?.name || '—'}</td>
                   <td className="py-3.5 px-4 text-slate-500 font-mono">
                     {new Date(task.timestamps.assignedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
                     {new Date(task.timestamps.assignedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

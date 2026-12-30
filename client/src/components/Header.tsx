@@ -172,7 +172,7 @@ export const Header: React.FC<Props> = ({
         {/* Store Branch Badge */}
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
           <StoreIcon className="w-3.5 h-3.5 text-[#D4AF37]" />
-          <span>{user?.store?.name || 'MG Road Flagship'}</span>
+          <span>{user?.store?.name || 'All Stores'}</span>
         </div>
 
         {/* Shift Clock-in Button */}

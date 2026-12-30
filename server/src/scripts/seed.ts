@@ -10,13 +10,16 @@ import { User } from '../models/User.js';
 import { SOPDefinition } from '../models/SOPDefinition.js';
 import { SOPInstance } from '../models/SOPInstance.js';
 import { AuditLog } from '../models/AuditLog.js';
+import { Notification } from '../models/Notification.js';
+import { MediaFile } from '../models/MediaFile.js';
 
 async function seed() {
   const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/avani_sop_db';
-  console.log(`[Seed] Connecting to MongoDB at ${uri}...`);
+  const safeUri = uri.replace(/\/\/([^:]+):([^@]+)@/, '//$1:***@');
+  console.log(`[Seed] Connecting to MongoDB at ${safeUri}...`);
   await mongoose.connect(uri);
 
-  console.log('[Seed] Cleaning existing data...');
+  console.log('[Seed] Clearing ALL existing collections...');
   await Promise.all([
     Organization.deleteMany({}),
     Store.deleteMany({}),
@@ -25,24 +28,36 @@ async function seed() {
     SOPDefinition.deleteMany({}),
     SOPInstance.deleteMany({}),
     AuditLog.deleteMany({}),
+    Notification.deleteMany({}),
+    MediaFile.deleteMany({}),
   ]);
 
-  console.log('[Seed] Creating Organization & Flagship Store...');
+  // Drop stray empty collection named 'avaniSOP' if it exists
+  const db = mongoose.connection.db;
+  if (db) {
+    const existing = await db.listCollections({ name: 'avaniSOP' }).toArray();
+    if (existing.length > 0) {
+      await db.dropCollection('avaniSOP');
+      console.log('[Seed] Dropped stray empty avaniSOP collection.');
+    }
+  }
+
+  console.log('[Seed] Creating Organization & Palakollu Store...');
   const org = await Organization.create({
     name: 'AVANI Fashion Retail Group',
     code: 'AVANI',
     isActive: true,
   });
 
-  const flagshipStore = await Store.create({
+  const palakolluStore = await Store.create({
     organizationId: org._id,
-    storeCode: 'AVN-HYD-01',
-    name: 'AVANI Flagship Showroom - Banjara Hills',
+    storeCode: 'AVN-PLK-01',
+    name: 'AVANI Showroom - Palakollu',
     address: {
-      street: 'Road No. 36, Jubilee Hills / Banjara Hills Border',
-      city: 'Hyderabad',
-      state: 'Telangana',
-      zip: '500034',
+      street: 'Main Road, Palakollu',
+      city: 'Palakollu',
+      state: 'Andhra Pradesh',
+      zip: '534260',
     },
     operatingHours: {
       openTime: '09:30',
@@ -54,7 +69,7 @@ async function seed() {
 
   console.log('[Seed] Creating Departments...');
   const deptEthnic = await Department.create({
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     name: "Women's Ethnic & Sarees",
     code: 'ETHNIC',
     floorNumber: 1,
@@ -62,7 +77,7 @@ async function seed() {
   });
 
   const deptWestern = await Department.create({
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     name: 'Western Wear & Coordinates',
     code: 'WESTERN',
     floorNumber: 1,
@@ -70,7 +85,7 @@ async function seed() {
   });
 
   const deptBridal = await Department.create({
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     name: 'Bridal Couture & Lehengas',
     code: 'BRIDAL',
     floorNumber: 2,
@@ -78,7 +93,7 @@ async function seed() {
   });
 
   const deptBilling = await Department.create({
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     name: 'Billing & Cash Counter',
     code: 'BILLING',
     floorNumber: 1,
@@ -86,72 +101,80 @@ async function seed() {
   });
 
   const deptTrialRooms = await Department.create({
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     name: 'Trial Rooms & Styling Suites',
     code: 'TRIAL_ROOMS',
     floorNumber: 1,
     isActive: true,
   });
 
-  console.log('[Seed] Creating Users across all roles...');
-  const passwordHash = await bcrypt.hash('pass123', 10);
-  const adminPasswordHash = await bcrypt.hash('admin123', 10);
+  console.log('[Seed] Creating Users across all roles for Palakollu Showroom...');
+  const defaultPasswordHash = await bcrypt.hash('pass123', 10);
+  const superAdminPasswordHash = await bcrypt.hash('Rakesh.k123', 10);
+  const storeManagerPasswordHash = await bcrypt.hash('funny.123', 10);
+  const floorSupervisorPasswordHash = await bcrypt.hash('karthik.123', 10);
 
   const superAdmin = await User.create({
     organizationId: org._id,
+    storeId: palakolluStore._id,
     employeeId: 'AVN-ADM-001',
-    fullName: 'Kiran Rao (Super Admin)',
-    email: 'admin@avani.com',
-    passwordHash: adminPasswordHash,
+    fullName: 'Rakesh Kanuri',
+    jobTitle: 'Super Admin',
+    email: 'rakesh.k@avani.com',
+    passwordHash: superAdminPasswordHash,
     role: 'SUPER_ADMIN',
     isActive: true,
   });
 
-  const coo = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     employeeId: 'AVN-EXEC-001',
-    fullName: 'Rajesh Varma (COO / Owner)',
-    email: 'coo@avani.com',
-    passwordHash,
+    fullName: 'Venkat Rao',
+    jobTitle: 'Owner / COO',
+    email: 'owner@avani.com',
+    passwordHash: defaultPasswordHash,
     role: 'OWNER_COO',
     isActive: true,
   });
 
-  const regionalMgr = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     employeeId: 'AVN-REG-001',
-    fullName: 'Meera Nambiar (Regional Manager)',
+    fullName: 'Lakshmi Devi',
+    jobTitle: 'Regional Manager',
     email: 'regional@avani.com',
-    passwordHash,
+    passwordHash: defaultPasswordHash,
     role: 'REGIONAL_MANAGER',
     isActive: true,
   });
 
-  const storeMgr = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     employeeId: 'AVN-MGR-001',
-    fullName: 'Suresh Reddy (Store Manager)',
-    email: 'storemanager@avani.com',
-    passwordHash,
+    fullName: 'Funny',
+    jobTitle: 'Store Manager',
+    email: 'funny@avani.com',
+    passwordHash: storeManagerPasswordHash,
     role: 'STORE_MANAGER',
     isActive: true,
-    currentShift: { isClockedIn: true, clockInTime: new Date() },
+    currentShift: { isClockedIn: false },
   });
 
   const supervisor = await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     departmentId: deptEthnic._id,
     employeeId: 'AVN-SUP-001',
-    fullName: 'Pooja Sharma (Floor Supervisor)',
-    email: 'supervisor@avani.com',
-    passwordHash,
+    fullName: 'Karthik',
+    jobTitle: 'Floor Manager / Supervisor',
+    email: 'karthik@avani.com',
+    passwordHash: floorSupervisorPasswordHash,
     role: 'FLOOR_SUPERVISOR',
     isActive: true,
-    currentShift: { isClockedIn: true, clockInTime: new Date() },
+    currentShift: { isClockedIn: false },
   });
 
   // Assign supervisor to departments
@@ -160,49 +183,80 @@ async function seed() {
   deptTrialRooms.supervisorId = supervisor._id as any;
   await deptTrialRooms.save();
 
-  const associate1 = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     departmentId: deptTrialRooms._id,
     employeeId: 'AVN-EMP-101',
-    fullName: 'Anita Deshmukh (Retail Associate)',
-    email: 'anita@avani.com',
-    passwordHash,
+    fullName: 'Sai Kiran',
+    jobTitle: 'Retail Associate',
+    email: 'saikiran@avani.com',
+    passwordHash: defaultPasswordHash,
     role: 'EMPLOYEE',
     isActive: true,
-    currentShift: { isClockedIn: true, clockInTime: new Date() },
+    currentShift: { isClockedIn: false },
   });
 
-  const associate2 = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     departmentId: deptEthnic._id,
     employeeId: 'AVN-EMP-102',
-    fullName: 'Rahul Verma (Retail Associate)',
-    email: 'rahul@avani.com',
-    passwordHash,
+    fullName: 'Divya Sri',
+    jobTitle: 'Retail Associate',
+    email: 'divya@avani.com',
+    passwordHash: defaultPasswordHash,
     role: 'EMPLOYEE',
     isActive: true,
-    currentShift: { isClockedIn: true, clockInTime: new Date() },
+    currentShift: { isClockedIn: false },
   });
 
-  const associate3 = await User.create({
+  await User.create({
     organizationId: org._id,
-    storeId: flagshipStore._id,
+    storeId: palakolluStore._id,
     departmentId: deptBilling._id,
     employeeId: 'AVN-EMP-103',
-    fullName: 'Priya Iyer (Cashier & Billing Associate)',
-    email: 'priya@avani.com',
-    passwordHash,
+    fullName: 'Harsha Vardhan',
+    jobTitle: 'Cashier & Billing Associate',
+    email: 'harsha@avani.com',
+    passwordHash: defaultPasswordHash,
     role: 'EMPLOYEE',
     isActive: true,
-    currentShift: { isClockedIn: true, clockInTime: new Date() },
+    currentShift: { isClockedIn: false },
+  });
+
+  await User.create({
+    organizationId: org._id,
+    storeId: palakolluStore._id,
+    departmentId: deptWestern._id,
+    employeeId: 'AVN-EMP-104',
+    fullName: 'Naveen Kumar',
+    jobTitle: 'Retail Associate',
+    email: 'naveen@avani.com',
+    passwordHash: defaultPasswordHash,
+    role: 'EMPLOYEE',
+    isActive: true,
+    currentShift: { isClockedIn: false },
+  });
+
+  await User.create({
+    organizationId: org._id,
+    storeId: palakolluStore._id,
+    departmentId: deptBridal._id,
+    employeeId: 'AVN-EMP-105',
+    fullName: 'Swathi Priya',
+    jobTitle: 'Bridal Stylist',
+    email: 'swathi@avani.com',
+    passwordHash: defaultPasswordHash,
+    role: 'EMPLOYEE',
+    isActive: true,
+    currentShift: { isClockedIn: false },
   });
 
   console.log('[Seed] Creating SOP Library Templates...');
 
   // 1. Morning Opening Readiness
-  const sopOpening = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-OPEN-01',
     title: 'Showroom Morning Opening Readiness',
@@ -242,7 +296,7 @@ async function seed() {
   });
 
   // 2. Trial Room Hygiene & Clearance
-  const sopTrial = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-TRIAL-01',
     title: 'Trial Room Hygiene & Garment Recovery',
@@ -280,7 +334,7 @@ async function seed() {
   });
 
   // 3. Billing Counter & Cash Register Readiness
-  const sopBilling = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-POS-01',
     title: 'Billing Counter & POS Peripheral Verification',
@@ -318,7 +372,7 @@ async function seed() {
   });
 
   // 4. Mannequin & Saree Display Presentation
-  const sopDisplay = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-DISP-01',
     title: 'Mannequin Styling & Saree Pleating Uniformity',
@@ -354,7 +408,7 @@ async function seed() {
   });
 
   // 5. Random Department Cleanliness Inspection
-  const sopRandom = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-RAND-01',
     title: 'Surprise Cleanliness & Floor Coverage Audit',
@@ -395,7 +449,7 @@ async function seed() {
   });
 
   // 6. Night Closing & Cash Vault Reconciliation
-  const sopClosing = await SOPDefinition.create({
+  await SOPDefinition.create({
     organizationId: org._id,
     code: 'SOP-CLOSE-01',
     title: 'Night Store Closing & Cash Vault Reconciliation',
@@ -432,168 +486,34 @@ async function seed() {
     ],
   });
 
-  console.log('[Seed] Creating initial active tasks (SOP instances)...');
-  const now = new Date();
-
-  // Task 1: In Progress with Anita (Trial Room Hygiene)
-  const task1 = await SOPInstance.create({
-    organizationId: org._id,
-    storeId: flagshipStore._id,
-    departmentId: deptTrialRooms._id,
-    sopDefinitionId: sopTrial._id,
-    sopVersion: '1.0.0',
-    assignedUserId: associate1._id,
-    assignedByUserId: supervisor._id,
-    title: sopTrial.title,
-    category: sopTrial.category,
-    priority: sopTrial.priority,
-    status: 'IN_PROGRESS',
-    isOverdue: false,
-    escalationLevel: 0,
-    timestamps: {
-      assignedAt: new Date(now.getTime() - 8 * 60 * 1000),
-      ackDeadline: new Date(now.getTime() - 3 * 60 * 1000),
-      acknowledgedAt: new Date(now.getTime() - 6 * 60 * 1000),
-      startedAt: new Date(now.getTime() - 6 * 60 * 1000),
-      completionDeadline: new Date(now.getTime() + 15 * 60 * 1000),
-    },
-    checklistSnapshot: sopTrial.versions[0].checklistItems,
-  });
-
-  // Task 2: Assigned to Rahul (Display Saree Pleating) - Needs Acknowledgment
-  const task2 = await SOPInstance.create({
-    organizationId: org._id,
-    storeId: flagshipStore._id,
-    departmentId: deptEthnic._id,
-    sopDefinitionId: sopDisplay._id,
-    sopVersion: '1.0.0',
-    assignedUserId: associate2._id,
-    assignedByUserId: supervisor._id,
-    title: sopDisplay.title,
-    category: sopDisplay.category,
-    priority: sopDisplay.priority,
-    status: 'ASSIGNED',
-    isOverdue: false,
-    escalationLevel: 0,
-    timestamps: {
-      assignedAt: new Date(now.getTime() - 2 * 60 * 1000),
-      ackDeadline: new Date(now.getTime() + 8 * 60 * 1000),
-      completionDeadline: new Date(now.getTime() + 25 * 60 * 1000),
-    },
-    checklistSnapshot: sopDisplay.versions[0].checklistItems,
-  });
-
-  // Task 3: Urgent Billing Check - Overdue Acknowledgment Example
-  const task3 = await SOPInstance.create({
-    organizationId: org._id,
-    storeId: flagshipStore._id,
-    departmentId: deptBilling._id,
-    sopDefinitionId: sopBilling._id,
-    sopVersion: '1.0.0',
-    assignedUserId: associate3._id,
-    assignedByUserId: storeMgr._id,
-    title: 'Urgent: Billing Counter & POS Peripheral Verification',
-    category: 'OPENING',
-    priority: 'CRITICAL',
-    status: 'ASSIGNED',
-    isOverdue: true,
-    escalationLevel: 1,
-    timestamps: {
-      assignedAt: new Date(now.getTime() - 25 * 60 * 1000),
-      ackDeadline: new Date(now.getTime() - 15 * 60 * 1000), // Overdue!
-      completionDeadline: new Date(now.getTime() + 5 * 60 * 1000),
-    },
-    checklistSnapshot: sopBilling.versions[0].checklistItems,
-  });
-
-  // Task 4: Verified Opening Checklist (Approved)
-  const task4 = await SOPInstance.create({
-    organizationId: org._id,
-    storeId: flagshipStore._id,
-    departmentId: deptEthnic._id,
-    sopDefinitionId: sopOpening._id,
-    sopVersion: '1.0.0',
-    assignedUserId: supervisor._id,
-    assignedByUserId: storeMgr._id,
-    title: sopOpening.title,
-    category: sopOpening.category,
-    priority: sopOpening.priority,
-    status: 'APPROVED',
-    isOverdue: false,
-    escalationLevel: 0,
-    timestamps: {
-      assignedAt: new Date(now.getTime() - 120 * 60 * 1000),
-      ackDeadline: new Date(now.getTime() - 110 * 60 * 1000),
-      acknowledgedAt: new Date(now.getTime() - 115 * 60 * 1000),
-      startedAt: new Date(now.getTime() - 115 * 60 * 1000),
-      submittedAt: new Date(now.getTime() - 95 * 60 * 1000),
-      verifiedAt: new Date(now.getTime() - 93 * 60 * 1000),
-      completionDeadline: new Date(now.getTime() - 90 * 60 * 1000),
-      closedAt: new Date(now.getTime() - 93 * 60 * 1000),
-    },
-    checklistSnapshot: sopOpening.versions[0].checklistItems,
-    submission: {
-      checklistAnswers: new Map([
-        ['c1', true],
-        ['c2', true],
-        ['c3', true],
-        ['c4', true],
-        ['c5', true],
-      ]),
-      photoEvidenceUrls: [
-        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=800&q=80',
-      ],
-      employeeNotes: 'Opening inspection completed on schedule. Spotlights and HVAC fully verified.',
-    },
-    aiResult: {
-      overallOutcome: 'AI_VERIFIED',
-      confidence: 0.96,
-      observations: 'Showroom entrance and spotlight grid meet AVANI 5-star brand presentation criteria.',
-      criteriaDetails: [
-        { criterion: 'Verify showroom entrance glass is clear', status: 'PASSED', notes: 'Zero smudges detected' },
-        { criterion: 'Verify all track lighting units illuminated', status: 'PASSED', notes: 'Full illumination' },
-      ],
-      reviewedAt: new Date(now.getTime() - 93 * 60 * 1000),
-    },
-  });
-
-  console.log('[Seed] Inserting initial audit trail records...');
+  console.log('[Seed] Inserting clean initial audit trail record...');
   await AuditLog.create([
     {
       organizationId: org._id,
-      storeId: flagshipStore._id,
+      storeId: palakolluStore._id,
       actorName: 'SYSTEM',
       actorRole: 'SCHEDULER',
-      action: 'SYSTEM_SEEDED_INITIAL_RETAIL_ENVIRONMENT',
+      action: 'SYSTEM_SEEDED_PALAKOLLU_STORE',
       entityType: 'STORE',
-      entityId: flagshipStore._id,
-      details: { storeCode: flagshipStore.storeCode, departmentsCount: 5 },
-    },
-    {
-      organizationId: org._id,
-      storeId: flagshipStore._id,
-      actorId: supervisor._id,
-      actorName: supervisor.fullName,
-      actorRole: supervisor.role,
-      action: 'TASK_VERIFIED_AND_APPROVED',
-      entityType: 'SOP_INSTANCE',
-      entityId: task4._id,
-      details: { outcome: 'AI_VERIFIED', score: 0.96 },
+      entityId: palakolluStore._id,
+      details: { storeCode: palakolluStore.storeCode, city: 'Palakollu', departmentsCount: 5 },
     },
   ]);
 
   console.log('[Seed] Seeding completed successfully!');
   console.log('---------------------------------------------------------');
-  console.log('Login credentials for instant testing:');
-  console.log('  Super Admin:        admin@avani.com        / admin123');
-  console.log('  Owner / COO:        coo@avani.com          / pass123');
-  console.log('  Regional Manager:   regional@avani.com     / pass123');
-  console.log('  Store Manager:      storemanager@avani.com / pass123');
-  console.log('  Floor Supervisor:   supervisor@avani.com   / pass123');
-  console.log('  Associate (Anita):  anita@avani.com        / pass123');
-  console.log('  Associate (Rahul):  rahul@avani.com        / pass123');
-  console.log('  Associate (Priya):  priya@avani.com        / pass123');
+  console.log('Store: AVANI Showroom - Palakollu (AVN-PLK-01)');
+  console.log('Users seeded (0 tasks, 0 notifications, 0 media files):');
+  console.log('  Super Admin (Rakesh Kanuri):  rakesh.k@avani.com  / Rakesh.k123');
+  console.log('  Store Manager (Funny):        funny@avani.com     / funny.123');
+  console.log('  Floor Supervisor (Karthik):   karthik@avani.com   / karthik.123');
+  console.log('  Owner / COO (Venkat Rao):     owner@avani.com     / pass123');
+  console.log('  Regional Mgr (Lakshmi Devi):  regional@avani.com  / pass123');
+  console.log('  Employee (Sai Kiran):         saikiran@avani.com  / pass123');
+  console.log('  Employee (Divya Sri):         divya@avani.com     / pass123');
+  console.log('  Employee (Harsha Vardhan):    harsha@avani.com    / pass123');
+  console.log('  Employee (Naveen Kumar):      naveen@avani.com    / pass123');
+  console.log('  Employee (Swathi Priya):      swathi@avani.com    / pass123');
   console.log('---------------------------------------------------------');
 
   await mongoose.disconnect();

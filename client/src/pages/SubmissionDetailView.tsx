@@ -419,7 +419,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
               <div>
                 <span className="text-slate-400 text-[11px] block">Showroom Branch</span>
                 <span className="font-medium text-slate-800">
-                  {typeof task.storeId === 'object' ? task.storeId?.name : 'Flagship Store'}
+                  {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
                 </span>
               </div>
               <div>

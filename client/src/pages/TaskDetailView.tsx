@@ -475,7 +475,7 @@ export const TaskDetailView: React.FC<Props> = ({
               <div>
                 <span className="text-[11px] text-slate-400 block font-medium">Showroom Branch</span>
                 <p className="font-semibold text-slate-800 mt-0.5">
-                  {typeof task.storeId === 'object' ? task.storeId?.name : 'MG Road Flagship'}
+                  {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
                 </p>
               </div>
 

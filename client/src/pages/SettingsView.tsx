@@ -487,7 +487,7 @@ export const SettingsView: React.FC<Props> = ({ initialTab = 'profile' }) => {
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[11px] text-slate-400 block font-medium">Assigned Showroom</span>
                   <span className="font-bold text-slate-800 text-xs mt-0.5 block">
-                    {user?.store?.name || 'MG Road Flagship'}
+                    {user?.store?.name || '—'}
                   </span>
                 </div>
 

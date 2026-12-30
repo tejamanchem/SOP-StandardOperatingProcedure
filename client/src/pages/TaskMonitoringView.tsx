@@ -553,7 +553,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
 
                       {/* Store */}
                       <td className="py-3.5 px-4 text-slate-600">
-                        {typeof task.storeId === 'object' ? task.storeId?.name : 'Flagship Store'}
+                        {typeof task.storeId === 'object' ? task.storeId?.name : '—'}
                       </td>
 
                       {/* Assignee */}

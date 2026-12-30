@@ -34,7 +34,7 @@ export const Navbar: React.FC<Props> = ({ activeTab, setActiveTab }) => {
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-slate-400">
                   <StoreIcon className="w-3 h-3 text-[#D4AF37]" />
-                  <span>{user?.store?.name || 'Flagship Banjara Hills'}</span>
+                  <span>{user?.store?.name || 'All Stores'}</span>
                 </div>
               </div>
             </div>

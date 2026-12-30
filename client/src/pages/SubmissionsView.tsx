@@ -384,7 +384,7 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
 
                       {/* Store */}
                       <td className="py-3.5 px-4 text-slate-600">
-                        {typeof t.storeId === 'object' ? t.storeId?.name : 'Flagship Store'}
+                        {typeof t.storeId === 'object' ? t.storeId?.name : '—'}
                       </td>
 
                       {/* Submitted At */}

@@ -186,7 +186,7 @@ export const AppContent: React.FC = () => {
                 <input
                   type="email"
                   required
-                  placeholder="e.g. admin@avani.com"
+                  placeholder="name@avani.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-900 text-xs focus:bg-white focus:outline-none focus:border-indigo-500"
