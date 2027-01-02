@@ -380,12 +380,13 @@ export const api = {
     decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED',
     remarks: string,
     voiceUrl?: string,
-    voiceDurationSec?: number
+    voiceDurationSec?: number,
+    fixItemIds?: string[]
   ) {
     const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify({ decision, remarks, voiceUrl, voiceDurationSec }),
+      body: JSON.stringify({ decision, remarks, voiceUrl, voiceDurationSec, fixItemIds }),
     });
     return handleResponse<any>(res);
   },

@@ -27,6 +27,20 @@ export interface ISOPInstance extends Document {
   priority: string;
   status: TaskStatus;
   subStatus?: string | null;
+  parentTaskId?: Types.ObjectId | null;
+  rootTaskId?: Types.ObjectId | null;
+  childTaskIds?: Types.ObjectId[];
+  fixRound?: number;
+  fixRequest?: {
+    parentTaskId: Types.ObjectId;
+    requestedByUserId: Types.ObjectId;
+    requestedByName: string;
+    remarks: string;
+    voiceUrl?: string;
+    voiceDurationSec?: number;
+    selectedItemIds: string[];
+    requestedAt: Date;
+  };
   isOverdue: boolean;
   escalationLevel: number;
   timestamps: {
@@ -114,6 +128,20 @@ const SOPInstanceSchema = new Schema<ISOPInstance>(
       default: 'ASSIGNED',
     },
     subStatus: { type: String, default: null, index: true },
+    parentTaskId: { type: Schema.Types.ObjectId, ref: 'SOPInstance', default: null, index: true },
+    rootTaskId: { type: Schema.Types.ObjectId, ref: 'SOPInstance', default: null, index: true },
+    childTaskIds: [{ type: Schema.Types.ObjectId, ref: 'SOPInstance' }],
+    fixRound: { type: Number, default: 0 },
+    fixRequest: {
+      parentTaskId: { type: Schema.Types.ObjectId, ref: 'SOPInstance' },
+      requestedByUserId: { type: Schema.Types.ObjectId, ref: 'User' },
+      requestedByName: { type: String, default: '' },
+      remarks: { type: String, default: '' },
+      voiceUrl: { type: String, default: '' },
+      voiceDurationSec: { type: Number },
+      selectedItemIds: [{ type: String }],
+      requestedAt: { type: Date },
+    },
     isOverdue: { type: Boolean, default: false },
     escalationLevel: { type: Number, default: 0 },
     timestamps: {

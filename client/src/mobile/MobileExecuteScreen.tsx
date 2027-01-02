@@ -4,6 +4,7 @@ import { api, resolveAssetUrl } from '../api';
 import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
+import { TaskRelationPanel } from '../components/TaskRelationPanel';
 import { getStatusStyle, formatDueShort } from './mobileTypes';
 import {
   ChevronLeft,
@@ -71,10 +72,8 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
   const [subStatus, setSubStatus] = useState<string | null>(task.subStatus || null);
 
   const isFixNeeded = subStatus === 'fixNeeded';
-  const isLocked =
-    status === 'APPROVED' ||
-    status === 'REJECTED' ||
-    (['SUBMITTED', 'HUMAN_REVIEW'].includes(status) && !isFixNeeded);
+  // Submitted parent tasks remain locked & unchanged — fixes happen in the linked child task
+  const isLocked = ['SUBMITTED', 'HUMAN_REVIEW', 'APPROVED', 'REJECTED'].includes(status);
   const meta = getStatusStyle(status, task.isOverdue);
   const statusKey =
     task.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW', 'CANCELLED'].includes(status)
@@ -303,13 +302,15 @@ export const MobileExecuteScreen: React.FC<Props> = ({ task, onBack, onRefresh, 
           </div>
         )}
 
-        {isFixNeeded && (
+        <TaskRelationPanel compact task={{ ...task, status, subStatus }} />
+
+        {isFixNeeded && !task.parentTaskId && (
           <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
             <div className="space-y-1">
               <div className="font-bold">{t('status.fixNeeded', 'Fix Needed')}</div>
               <div className="text-amber-800 leading-relaxed">
-                {t('exec.fixNeededBanner', 'Reviewer requested changes. Please update the checklist/photos and resubmit.')}
+                {t('fix.parentReadOnlyNote', 'A follow-up child fix task has been assigned. Complete the requested fix in the child task; this original submission stays unchanged.')}
               </div>
             </div>
           </div>

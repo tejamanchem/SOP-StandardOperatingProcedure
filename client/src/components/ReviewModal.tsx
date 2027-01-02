@@ -4,6 +4,8 @@ import { api, resolveAssetUrl } from '../api';
 import { StatusBadge } from './StatusBadge';
 import { TaskCommentsPanel } from './TaskCommentsPanel';
 import { VoiceRecorderInput, RecordedVoice } from './VoiceRecorderInput';
+import { FixItemsSelector } from './FixItemsSelector';
+import { TaskRelationPanel } from './TaskRelationPanel';
 import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { X, CheckCircle, XCircle, AlertTriangle, Camera, CheckSquare, MessageSquare, ShieldAlert } from 'lucide-react';
@@ -19,6 +21,8 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
   const { t, tr } = useLanguage();
   const [remarks, setRemarks] = useState('');
   const [reviewVoice, setReviewVoice] = useState<RecordedVoice | null>(null);
+  const [fixMode, setFixMode] = useState(false);
+  const [fixItemIds, setFixItemIds] = useState<string[]>([]);
   const [comments, setComments] = useState(task.comments || []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -28,9 +32,20 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
       setError('A rejection reason is mandatory when rejecting a submission.');
       return;
     }
-    if (decision === 'CORRECTION_REQUIRED' && !remarks.trim() && !reviewVoice) {
-      setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
-      return;
+    if (decision === 'CORRECTION_REQUIRED') {
+      if (!fixMode) {
+        setFixMode(true);
+        setError('');
+        return;
+      }
+      if ((task.checklistSnapshot?.length || 0) > 0 && fixItemIds.length === 0) {
+        setError(t('fix.selectAtLeastOne', 'Please select at least one checklist item to fix.'));
+        return;
+      }
+      if (!remarks.trim() && !reviewVoice) {
+        setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+        return;
+      }
     }
     setSubmitting(true);
     setError('');
@@ -46,7 +61,14 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
         voiceDurationSec = reviewVoice.durationSec;
       }
 
-      await api.reviewTask(task._id, decision, remarks.trim(), voiceUrl, voiceDurationSec);
+      await api.reviewTask(
+        task._id,
+        decision,
+        remarks.trim(),
+        voiceUrl,
+        voiceDurationSec,
+        decision === 'CORRECTION_REQUIRED' ? fixItemIds : undefined
+      );
       onRefresh();
       onClose();
     } catch (err: any) {
@@ -87,6 +109,9 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
               {error}
             </div>
           )}
+
+          {/* Linked Parent / Child Fix Tasks */}
+          <TaskRelationPanel compact task={task} />
 
           {/* Checklist Verification Snapshot */}
           <div className="space-y-2.5">
@@ -198,6 +223,33 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
             }}
           />
 
+          {/* Fix Item Selector (shown when requesting a fix child task) */}
+          {fixMode && (
+            <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-900">
+                  {t('approvals.fixTitle', 'Request Fix (New Child Task)')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFixMode(false);
+                    setFixItemIds([]);
+                  }}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  {t('cancel', 'Cancel')}
+                </button>
+              </div>
+              <FixItemsSelector
+                items={task.checklistSnapshot}
+                selectedIds={fixItemIds}
+                onChange={setFixItemIds}
+                disabled={submitting}
+              />
+            </div>
+          )}
+
           {/* Manager Remarks Input */}
           <div className="space-y-2">
             <label className="font-semibold text-slate-800 text-xs">Approval / Fix Request Notes</label>
@@ -235,7 +287,7 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
                 className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                <span>Request Correction</span>
+                <span>{fixMode ? t('approvals.confirmFix', 'Create Fix Task') : t('approvals.fix', 'Request Fix')}</span>
               </button>
               <button
                 type="button"

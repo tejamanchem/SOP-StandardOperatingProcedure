@@ -389,8 +389,9 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
               : 0;
             const progress = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
             const isCompleted = ['APPROVED', 'REJECTED'].includes(task.status);
-            const isFixNeeded = task.subStatus === 'fixNeeded';
-            const isSubmitted = ['SUBMITTED', 'HUMAN_REVIEW'].includes(task.status) && !isFixNeeded;
+            const isChildFix = Boolean(task.parentTaskId);
+            const isSubmitted = ['SUBMITTED', 'HUMAN_REVIEW'].includes(task.status);
+            const isOpenFixChild = isChildFix && !isCompleted && !isSubmitted;
 
             return (
               <div
@@ -400,7 +401,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono">
-                      {tr(task.category)}
+                      {isChildFix ? `Fix #${task.fixRound || 1}` : tr(task.category)}
                     </span>
                     <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
                   </div>
@@ -458,7 +459,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                   className={`w-full py-2.5 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all ${
                     isCompleted
                       ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                      : isFixNeeded
+                      : isOpenFixChild
                       ? 'bg-amber-600 hover:bg-amber-700 text-white'
                       : isSubmitted
                       ? 'bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200'
@@ -470,10 +471,10 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>{t('common.viewCompleted')}</span>
                     </>
-                  ) : isFixNeeded ? (
+                  ) : isOpenFixChild ? (
                     <>
                       <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>{t('status.fixNeeded', 'Fix Needed')} — Resubmit</span>
+                      <span>{t('status.fixNeeded', 'Fix Needed')} — Complete & Submit</span>
                       <ArrowRight className="w-3.5 h-3.5 ml-1" />
                     </>
                   ) : isSubmitted ? (

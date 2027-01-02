@@ -6,6 +6,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import { VoiceRecorderInput, RecordedVoice } from '../components/VoiceRecorderInput';
+import { FixItemsSelector } from '../components/FixItemsSelector';
+import { TaskRelationPanel } from '../components/TaskRelationPanel';
 import { CountdownTimer } from '../components/CountdownTimer';
 import {
   ArrowLeft,
@@ -44,6 +46,7 @@ export const TaskDetailView: React.FC<Props> = ({
 }) => {
   const { user } = useAuth();
   const { t, tr } = useLanguage();
+  const [activeId, setActiveId] = useState(taskId);
   const [task, setTask] = useState<TaskInstance | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -59,15 +62,20 @@ export const TaskDetailView: React.FC<Props> = ({
   const [reviewDecision, setReviewDecision] = useState<'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED' | null>(null);
   const [reviewRemarks, setReviewRemarks] = useState('');
   const [reviewVoice, setReviewVoice] = useState<RecordedVoice | null>(null);
+  const [fixItemIds, setFixItemIds] = useState<string[]>([]);
 
   // Full-size image modal state
   const [fullImageUrl, setFullImageUrl] = useState<string | null>(null);
 
-  const loadTask = async () => {
+  useEffect(() => {
+    setActiveId(taskId);
+  }, [taskId]);
+
+  const loadTask = async (targetId: string = activeId) => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.getTaskById(taskId);
+      const res = await api.getTaskById(targetId);
       if (res.success) {
         setTask(res.task);
       } else {
@@ -81,8 +89,8 @@ export const TaskDetailView: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    loadTask();
-  }, [taskId]);
+    loadTask(activeId);
+  }, [activeId]);
 
   const loadStaff = async () => {
     try {
@@ -105,9 +113,9 @@ export const TaskDetailView: React.FC<Props> = ({
     if (!window.confirm(`Approve task as ${user?.role}?`)) return;
     setActionLoading(true);
     try {
-      await api.manualApproveTask(taskId, `Manual executive approval by ${user?.fullName} (${user?.role})`);
+      await api.manualApproveTask(activeId, `Manual executive approval by ${user?.fullName} (${user?.role})`);
       setSuccessMsg('Task approved and completed successfully.');
-      await loadTask();
+      await loadTask(activeId);
       if (onRefreshList) onRefreshList();
     } catch (err: any) {
       setError(err.message || 'Approval failed');
@@ -122,9 +130,15 @@ export const TaskDetailView: React.FC<Props> = ({
       setError('Please provide a mandatory reason for rejecting this submission.');
       return;
     }
-    if (reviewDecision === 'CORRECTION_REQUIRED' && !reviewRemarks.trim() && !reviewVoice) {
-      setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
-      return;
+    if (reviewDecision === 'CORRECTION_REQUIRED') {
+      if ((task?.checklistSnapshot?.length || 0) > 0 && fixItemIds.length === 0) {
+        setError(t('fix.selectAtLeastOne', 'Please select at least one checklist item to fix.'));
+        return;
+      }
+      if (!reviewRemarks.trim() && !reviewVoice) {
+        setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+        return;
+      }
     }
     setActionLoading(true);
     setError('');
@@ -140,16 +154,26 @@ export const TaskDetailView: React.FC<Props> = ({
         voiceDurationSec = reviewVoice.durationSec;
       }
 
-      await api.reviewTask(taskId, reviewDecision, reviewRemarks.trim(), voiceUrl, voiceDurationSec);
+      const res = await api.reviewTask(
+        activeId,
+        reviewDecision,
+        reviewRemarks.trim(),
+        voiceUrl,
+        voiceDurationSec,
+        reviewDecision === 'CORRECTION_REQUIRED' ? fixItemIds : undefined
+      );
       setSuccessMsg(
         reviewDecision === 'CORRECTION_REQUIRED'
-          ? 'Fix requested. Main status preserved and sub-status set to fixNeeded.'
+          ? res?.childTask?.title
+            ? `Child fix task "${res.childTask.title}" created and attached. Original task remains unchanged.`
+            : 'Fix task created and attached.'
           : `Task successfully marked as ${reviewDecision.toLowerCase()}.`
       );
       setReviewDecision(null);
       setReviewRemarks('');
       setReviewVoice(null);
-      await loadTask();
+      setFixItemIds([]);
+      await loadTask(activeId);
       if (onRefreshList) onRefreshList();
     } catch (err: any) {
       setError(err.message || 'Review action failed');
@@ -162,10 +186,10 @@ export const TaskDetailView: React.FC<Props> = ({
     if (!selectedNewUser) return;
     setActionLoading(true);
     try {
-      await api.reassignTask(taskId, selectedNewUser);
+      await api.reassignTask(activeId, selectedNewUser);
       setSuccessMsg('Task reassigned successfully.');
       setShowReassignModal(false);
-      await loadTask();
+      await loadTask(activeId);
       if (onRefreshList) onRefreshList();
     } catch (err: any) {
       setError(err.message || 'Reassignment failed');
@@ -290,6 +314,7 @@ export const TaskDetailView: React.FC<Props> = ({
                       onClick={() => {
                         setReviewRemarks('');
                         setReviewVoice(null);
+                        setFixItemIds([]);
                         setReviewDecision('CORRECTION_REQUIRED');
                       }}
                       className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -348,6 +373,9 @@ export const TaskDetailView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Columns: Overview, Checklist, Evidence */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Linked Parent / Child Fix Tasks */}
+          <TaskRelationPanel task={task} onOpenTaskId={(id) => setActiveId(id)} />
+
           {/* 5.6.1 Task Instructions & Checklist */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -621,21 +649,30 @@ export const TaskDetailView: React.FC<Props> = ({
       {/* Review Verdict Modal (for Rejection with mandatory reason or correction) */}
       {reviewDecision && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl p-5 space-y-4 text-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-5 space-y-4 text-xs">
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-500" />
               <span>
                 {reviewDecision === 'REJECTED'
                   ? 'Reject Task Submission'
-                  : 'Request Resubmission / Correction'}
+                  : t('approvals.fixTitle', 'Request Fix (New Child Task)')}
               </span>
             </h3>
 
             <p className="text-slate-500">
               {reviewDecision === 'CORRECTION_REQUIRED'
-                ? t('approvals.fixDesc', 'Add a comment or record a voice note explaining what needs to be fixed.')
+                ? t('fix.modalDesc', 'Select the checklist item(s) that need fixing and add a comment or voice note. This creates a linked child task and keeps the original submission unchanged.')
                 : 'Please enter detailed feedback for the floor associate explaining what needs to be corrected.'}
             </p>
+
+            {reviewDecision === 'CORRECTION_REQUIRED' && (
+              <FixItemsSelector
+                items={task.checklistSnapshot}
+                selectedIds={fixItemIds}
+                onChange={setFixItemIds}
+                disabled={actionLoading}
+              />
+            )}
 
             <div className="space-y-1">
               <label className="font-semibold text-slate-700">

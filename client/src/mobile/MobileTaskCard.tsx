@@ -2,7 +2,7 @@ import React from 'react';
 import { TaskInstance } from '../types';
 import { getStatusStyle, formatDueShort } from './mobileTypes';
 import { useLanguage } from '../context/LanguageContext';
-import { Camera, MessageSquare } from 'lucide-react';
+import { Camera, MessageSquare, GitBranch } from 'lucide-react';
 
 interface Props {
   task: TaskInstance;
@@ -36,8 +36,18 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
       <div className="flex-1 p-3.5 space-y-2 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-xs font-mono text-slate-400 truncate">
-              {tr(task.category)} · v{task.sopVersion}
+            <div className="text-xs font-mono text-slate-400 truncate flex items-center gap-1.5">
+              <span>{tr(task.category)} · v{task.sopVersion}</span>
+              {task.parentTaskId && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                  <GitBranch className="w-2.5 h-2.5" /> Fix #{task.fixRound || 1}
+                </span>
+              )}
+              {task.childTaskIds && task.childTaskIds.length > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                  <GitBranch className="w-2.5 h-2.5" /> {task.childTaskIds.length} child
+                </span>
+              )}
             </div>
             <div className="text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">
               {tr(task.title)}

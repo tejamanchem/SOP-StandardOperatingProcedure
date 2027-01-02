@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from './StatusBadge';
 import { TaskCommentsPanel } from './TaskCommentsPanel';
+import { TaskRelationPanel } from './TaskRelationPanel';
 import { CountdownTimer } from './CountdownTimer';
 import {
   X,
@@ -173,10 +174,8 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
 
   const activeTask = submittedTask || task;
   const isFixNeeded = activeTask.subStatus === 'fixNeeded';
-  const isReadOnly =
-    activeTask.status === 'APPROVED' ||
-    activeTask.status === 'REJECTED' ||
-    (['SUBMITTED', 'HUMAN_REVIEW'].includes(activeTask.status) && !isFixNeeded);
+  // Submitted parent tasks stay locked & unchanged; fixes run inside the linked child task
+  const isReadOnly = ['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(activeTask.status);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -232,14 +231,17 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
             </div>
           )}
 
-          {/* Fix Needed Banner */}
-          {isFixNeeded && !submittedTask && (
+          {/* Linked Parent / Child Fix Tasks */}
+          <TaskRelationPanel compact task={activeTask} />
+
+          {/* Fix Needed Banner (Parent) */}
+          {isFixNeeded && !submittedTask && !activeTask.parentTaskId && (
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1 flex-1">
                 <h4 className="font-bold text-amber-900 text-sm">{t('status.fixNeeded', 'Fix Needed')}</h4>
                 <p className="text-xs text-amber-800">
-                  {t('exec.fixNeededBanner', 'Reviewer requested changes. Please update the checklist/photos and resubmit.')}
+                  {t('fix.parentReadOnlyNote', 'A follow-up child fix task has been assigned. Complete the requested fix in the child task; this original submission stays unchanged.')}
                 </p>
               </div>
             </div>

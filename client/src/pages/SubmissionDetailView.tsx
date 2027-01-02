@@ -6,6 +6,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import { VoiceRecorderInput, RecordedVoice } from '../components/VoiceRecorderInput';
+import { FixItemsSelector } from '../components/FixItemsSelector';
+import { TaskRelationPanel } from '../components/TaskRelationPanel';
 import {
   ArrowLeft,
   CheckCircle,
@@ -37,11 +39,14 @@ export const SubmissionDetailView: React.FC<Props> = ({
 }) => {
   const { user } = useAuth();
   const { t, tr } = useLanguage();
+  const [activeId, setActiveId] = useState(submissionId);
   const [task, setTask] = useState<TaskInstance | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [remarks, setRemarks] = useState('');
   const [reviewVoice, setReviewVoice] = useState<RecordedVoice | null>(null);
+  const [fixModalOpen, setFixModalOpen] = useState(false);
+  const [fixItemIds, setFixItemIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [fullImageUrl, setFullImageUrl] = useState<string | null>(null);
@@ -49,11 +54,15 @@ export const SubmissionDetailView: React.FC<Props> = ({
   // Exclusive Approval Authority: Only Super Admin can approve, reject, or request resubmission
   const canReview = user?.role === 'SUPER_ADMIN';
 
-  const loadSubmission = async () => {
+  useEffect(() => {
+    setActiveId(submissionId);
+  }, [submissionId]);
+
+  const loadSubmission = async (targetId: string = activeId) => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.getTaskById(submissionId);
+      const res = await api.getTaskById(targetId);
       if (res.success) {
         setTask(res.task);
       } else {
@@ -67,17 +76,23 @@ export const SubmissionDetailView: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    loadSubmission();
-  }, [submissionId]);
+    loadSubmission(activeId);
+  }, [activeId]);
 
   const handleDecision = async (decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED') => {
     if (decision === 'REJECTED' && !remarks.trim()) {
       setError('A detailed rejection reason is mandatory when rejecting a submission.');
       return;
     }
-    if (decision === 'CORRECTION_REQUIRED' && !remarks.trim() && !reviewVoice) {
-      setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
-      return;
+    if (decision === 'CORRECTION_REQUIRED') {
+      if ((task?.checklistSnapshot?.length || 0) > 0 && fixItemIds.length === 0) {
+        setError(t('fix.selectAtLeastOne', 'Please select at least one checklist item to fix.'));
+        return;
+      }
+      if (!remarks.trim() && !reviewVoice) {
+        setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -94,15 +109,26 @@ export const SubmissionDetailView: React.FC<Props> = ({
         voiceDurationSec = reviewVoice.durationSec;
       }
 
-      await api.reviewTask(submissionId, decision, remarks.trim(), voiceUrl, voiceDurationSec);
+      const res = await api.reviewTask(
+        activeId,
+        decision,
+        remarks.trim(),
+        voiceUrl,
+        voiceDurationSec,
+        decision === 'CORRECTION_REQUIRED' ? fixItemIds : undefined
+      );
       setSuccessMsg(
         decision === 'CORRECTION_REQUIRED'
-          ? 'Fix requested. Main status preserved and sub-status set to fixNeeded.'
+          ? res?.childTask?.title
+            ? `Child fix task "${res.childTask.title}" created and attached. Previous submission remains unchanged.`
+            : 'Fix task created and linked to this task.'
           : `Submission marked as ${decision.toLowerCase()} successfully.`
       );
       setRemarks('');
       setReviewVoice(null);
-      await loadSubmission();
+      setFixItemIds([]);
+      setFixModalOpen(false);
+      await loadSubmission(activeId);
       if (onRefreshList) onRefreshList();
     } catch (err: any) {
       setError(err.message || 'Review action failed');
@@ -209,6 +235,9 @@ export const SubmissionDetailView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Columns: Evidence & Checklist Responses */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Linked Parent / Child Fix Tasks */}
+          <TaskRelationPanel task={task} onOpenTaskId={(id) => setActiveId(id)} />
+
           {/* Photo Evidence Gallery */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -384,7 +413,10 @@ export const SubmissionDetailView: React.FC<Props> = ({
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => handleDecision('CORRECTION_REQUIRED')}
+                    onClick={() => {
+                      setFixItemIds([]);
+                      setFixModalOpen(true);
+                    }}
                     className="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
@@ -501,6 +533,66 @@ export const SubmissionDetailView: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* Request Fix Modal (Select items + comment/voice -> creates child task) */}
+      {fixModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setFixModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-5 space-y-4 text-xs"
+          >
+            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
+              <span>{t('approvals.fixTitle', 'Request Fix (New Child Task)')}</span>
+            </h3>
+            <p className="text-slate-500">
+              {t('fix.modalDesc', 'Select the checklist item(s) that need fixing and add a comment or voice note. This creates a linked child task and keeps the original submission unchanged.')}
+            </p>
+            <FixItemsSelector
+              items={task.checklistSnapshot}
+              selectedIds={fixItemIds}
+              onChange={setFixItemIds}
+              disabled={submitting}
+            />
+            <div className="space-y-1">
+              <label className="font-semibold text-slate-700">Review Comment (required if no voice note)</label>
+              <textarea
+                rows={3}
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder={t('approvals.fixPlaceholder', 'Describe what needs to be fixed...')}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-amber-500 resize-none"
+              />
+            </div>
+            <VoiceRecorderInput
+              value={reviewVoice}
+              onChange={setReviewVoice}
+              disabled={submitting}
+              label="Or record a voice instruction"
+            />
+            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setFixModalOpen(false)}
+                className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold"
+              >
+                {t('cancel', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleDecision('CORRECTION_REQUIRED')}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold shadow-xs disabled:opacity-60"
+              >
+                {submitting ? 'Creating...' : t('approvals.confirmFix', 'Create Fix Task')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Full-size Image Zoom Modal */}
       {fullImageUrl && (

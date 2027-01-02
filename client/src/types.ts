@@ -122,6 +122,20 @@ export type TaskStatus =
   | 'REJECTED'
   | 'CANCELLED';
 
+export interface LinkedTaskSummary {
+  _id: string;
+  title: string;
+  status: TaskStatus;
+  subStatus?: string | null;
+  category: string;
+  fixRound?: number;
+  timestamps?: {
+    assignedAt?: string;
+    completionDeadline?: string;
+    submittedAt?: string;
+  };
+}
+
 export interface TaskInstance {
   _id: string;
   title: string;
@@ -129,6 +143,20 @@ export interface TaskInstance {
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   status: TaskStatus;
   subStatus?: string | null;
+  parentTaskId?: LinkedTaskSummary | string | null;
+  rootTaskId?: string | null;
+  childTaskIds?: LinkedTaskSummary[];
+  fixRound?: number;
+  fixRequest?: {
+    parentTaskId: string;
+    requestedByUserId: string;
+    requestedByName: string;
+    remarks: string;
+    voiceUrl?: string;
+    voiceDurationSec?: number;
+    selectedItemIds: string[];
+    requestedAt: string;
+  };
   isOverdue: boolean;
   escalationLevel: number;
   sopVersion: string;

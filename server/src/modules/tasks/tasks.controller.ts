@@ -41,11 +41,29 @@ async function evaluateTaskDeadlines(tasks: any[]) {
   }
 }
 
+const PARENT_POPULATE_FIELDS = 'title status subStatus category fixRound timestamps.submittedAt timestamps.assignedAt';
+const CHILD_POPULATE_FIELDS = 'title status subStatus category fixRound timestamps.assignedAt timestamps.completionDeadline timestamps.submittedAt';
+
+async function clearParentFixFlagIfResolved(childTask: any): Promise<void> {
+  if (!childTask?.parentTaskId) return;
+  const openCount = await SOPInstance.countDocuments({
+    parentTaskId: childTask.parentTaskId,
+    _id: { $ne: childTask._id },
+    status: { $nin: ['APPROVED', 'REJECTED', 'CANCELLED'] },
+  });
+  if (openCount === 0) {
+    // Only clear the parent's fixNeeded indicator — keep parent status & submission untouched
+    await SOPInstance.findByIdAndUpdate(childTask.parentTaskId, { $set: { subStatus: null } });
+  }
+}
+
 export async function getMyTasks(req: AuthRequest, res: Response): Promise<void> {
   try {
     const tasks = await SOPInstance.find({ assignedUserId: req.user?._id })
       .populate('departmentId', 'name code floorNumber')
       .populate('storeId', 'name storeCode')
+      .populate('parentTaskId', PARENT_POPULATE_FIELDS)
+      .populate('childTaskIds', CHILD_POPULATE_FIELDS)
       .sort({ 'timestamps.assignedAt': -1 });
 
     await evaluateTaskDeadlines(tasks);
@@ -74,6 +92,8 @@ export async function getStoreTasks(req: AuthRequest, res: Response): Promise<vo
       .populate('assignedUserId', 'fullName employeeId role email')
       .populate('departmentId', 'name code floorNumber')
       .populate('storeId', 'name storeCode')
+      .populate('parentTaskId', PARENT_POPULATE_FIELDS)
+      .populate('childTaskIds', CHILD_POPULATE_FIELDS)
       .sort({ 'timestamps.assignedAt': -1 });
 
     await evaluateTaskDeadlines(tasks);
@@ -92,7 +112,9 @@ export async function getTaskById(req: AuthRequest, res: Response): Promise<void
       .populate('assignedByUserId', 'fullName role')
       .populate('departmentId', 'name code floorNumber')
       .populate('storeId', 'name storeCode operatingHours')
-      .populate('sopDefinitionId');
+      .populate('sopDefinitionId')
+      .populate('parentTaskId', PARENT_POPULATE_FIELDS)
+      .populate('childTaskIds', CHILD_POPULATE_FIELDS);
 
     if (!task) {
       res.status(404).json({ success: false, message: 'Task instance not found.' });
@@ -511,6 +533,155 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
+    // ── CORRECTION_REQUIRED: Leave previous task intact & spawn a linked CHILD fix task ──
+    if (decision === 'CORRECTION_REQUIRED') {
+      const rawItemIds: string[] = Array.isArray(req.body.fixItemIds)
+        ? req.body.fixItemIds.filter((id: any): id is string => typeof id === 'string' && id.trim().length > 0)
+        : [];
+      const uniqueItemIds = Array.from(new Set(rawItemIds));
+
+      let selectedChecklist = task.checklistSnapshot || [];
+      if (selectedChecklist.length > 0) {
+        const matched = selectedChecklist.filter((item) => uniqueItemIds.includes(item.id));
+        if (matched.length === 0) {
+          res.status(400).json({
+            success: false,
+            message: 'Please select at least one checklist item that needs to be fixed.',
+          });
+          return;
+        }
+        selectedChecklist = matched.map((item) => ({
+          id: item.id,
+          text: item.text,
+          isRequired: true,
+          requiresPhoto: item.requiresPhoto,
+        }));
+      }
+
+      const now = new Date();
+      const fixRound = (task.fixRound || 0) + 1;
+      const baseTitle = task.title.replace(/^Fix #\d+:\s*/i, '');
+      const childTitle = `Fix #${fixRound}: ${baseTitle}`;
+      const ackDeadline = new Date(now.getTime() + 30 * 60 * 1000);
+      const completionDeadline = new Date(now.getTime() + 120 * 60 * 1000);
+
+      const childTask = new SOPInstance({
+        organizationId: task.organizationId,
+        storeId: task.storeId,
+        departmentId: task.departmentId,
+        sopDefinitionId: task.sopDefinitionId,
+        sopVersion: task.sopVersion,
+        assignedUserId: task.assignedUserId,
+        assignedByUserId: req.user!._id,
+        parentTaskId: task._id,
+        rootTaskId: task.rootTaskId || task._id,
+        fixRound,
+        title: childTitle,
+        category: task.category,
+        priority: task.priority,
+        status: 'ASSIGNED',
+        subStatus: 'fixNeeded',
+        timestamps: {
+          assignedAt: now,
+          ackDeadline,
+          completionDeadline,
+        },
+        checklistSnapshot: selectedChecklist,
+        fixRequest: {
+          parentTaskId: task._id,
+          requestedByUserId: req.user!._id,
+          requestedByName: req.user!.fullName,
+          remarks: remarks || (voiceUrl ? 'See attached voice feedback.' : ''),
+          voiceUrl: voiceUrl || '',
+          voiceDurationSec,
+          selectedItemIds: selectedChecklist.map((c) => c.id),
+          requestedAt: now,
+        },
+        comments:
+          remarks || voiceUrl
+            ? [
+                {
+                  authorUserId: req.user!._id,
+                  authorName: req.user!.fullName,
+                  authorRole: req.user!.role,
+                  text: remarks || '',
+                  voiceUrl: voiceUrl || '',
+                  voiceDurationSec,
+                  createdAt: now,
+                },
+              ]
+            : [],
+      });
+
+      await childTask.save();
+
+      // Keep the previous (parent) task's status, submission, checklist & answers UNCHANGED.
+      // Only mark subStatus = 'fixNeeded' and attach the child task reference.
+      task.subStatus = 'fixNeeded';
+      if (!task.childTaskIds) task.childTaskIds = [];
+      task.childTaskIds.push(childTask._id as any);
+      if (!task.comments) task.comments = [];
+      task.comments.push({
+        authorUserId: req.user!._id,
+        authorName: req.user!.fullName,
+        authorRole: req.user!.role,
+        text: remarks
+          ? `[Fix #${fixRound} created for ${selectedChecklist.length} item(s)] ${remarks}`
+          : `[Fix #${fixRound} created for ${selectedChecklist.length} item(s)]`,
+        voiceUrl: voiceUrl || '',
+        voiceDurationSec,
+        createdAt: now,
+      });
+      await task.save();
+
+      await AuditLog.create({
+        organizationId: task.organizationId,
+        storeId: task.storeId,
+        actorId: req.user?._id,
+        actorName: req.user?.fullName,
+        actorRole: req.user?.role,
+        action: 'TASK_FIX_CHILD_CREATED',
+        entityType: 'SOP_INSTANCE',
+        entityId: task._id,
+        details: {
+          childTaskId: childTask._id,
+          fixRound,
+          selectedItemIds: selectedChecklist.map((c) => c.id),
+          remarks,
+          hasVoice: Boolean(voiceUrl),
+        },
+      });
+
+      await createNotification({
+        recipientUserId: task.assignedUserId,
+        type: 'RESUBMISSION_REQUESTED',
+        title: `Fix Needed (#${fixRound}): ${baseTitle}`,
+        message: remarks
+          ? `${selectedChecklist.length} item(s) to fix: "${remarks}"`
+          : `Reviewer attached voice feedback for ${selectedChecklist.length} item(s) to fix.`,
+        relatedEntityType: 'TASK',
+        relatedEntityId: childTask._id,
+        actionUrl: `/tasks/${childTask._id}`,
+      });
+
+      const populatedParent = await SOPInstance.findById(task._id)
+        .populate('parentTaskId', PARENT_POPULATE_FIELDS)
+        .populate('childTaskIds', CHILD_POPULATE_FIELDS);
+      const populatedChild = await SOPInstance.findById(childTask._id)
+        .populate('assignedUserId', 'fullName employeeId role email')
+        .populate('departmentId', 'name code floorNumber')
+        .populate('storeId', 'name storeCode')
+        .populate('parentTaskId', PARENT_POPULATE_FIELDS);
+
+      res.json({
+        success: true,
+        message: `Fix task "${childTitle}" created and linked to this task.`,
+        task: populatedParent || task,
+        childTask: populatedChild || childTask,
+      });
+      return;
+    }
+
     task.humanReview = {
       reviewerUserId: req.user!._id,
       decision,
@@ -527,13 +698,10 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
       task.status = 'REJECTED';
       task.subStatus = null;
       task.timestamps.closedAt = new Date();
-    } else if (decision === 'CORRECTION_REQUIRED') {
-      // Keep main task.status unchanged — record subStatus as 'fixNeeded'
-      task.subStatus = 'fixNeeded';
     }
 
     // Attach reviewer feedback comment / voice recording directly to task thread
-    if ((decision === 'CORRECTION_REQUIRED' || decision === 'REJECTED') && (remarks || voiceUrl)) {
+    if (decision === 'REJECTED' && (remarks || voiceUrl)) {
       if (!task.comments) task.comments = [];
       task.comments.push({
         authorUserId: req.user!._id,
@@ -547,6 +715,10 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
     }
 
     await task.save();
+
+    if (decision === 'APPROVED') {
+      await clearParentFixFlagIfResolved(task);
+    }
 
     await AuditLog.create({
       organizationId: task.organizationId,
@@ -562,18 +734,12 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
 
     // Notify assigned employee about review outcome
     const notifType: any =
-      decision === 'APPROVED'
-        ? 'SUBMISSION_APPROVED'
-        : decision === 'REJECTED'
-        ? 'SUBMISSION_REJECTED'
-        : 'RESUBMISSION_REQUESTED';
+      decision === 'APPROVED' ? 'SUBMISSION_APPROVED' : 'SUBMISSION_REJECTED';
 
     const notifTitle =
       decision === 'APPROVED'
         ? `Task Approved: ${task.title}`
-        : decision === 'REJECTED'
-        ? `Task Submission Rejected: ${task.title}`
-        : `Fix Needed: ${task.title}`;
+        : `Task Submission Rejected: ${task.title}`;
 
     await createNotification({
       recipientUserId: task.assignedUserId,
@@ -589,7 +755,7 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
       actionUrl: `/tasks/${task._id}`,
     });
 
-    res.json({ success: true, message: decision === 'CORRECTION_REQUIRED' ? 'Marked as Fix Needed.' : `Task ${decision.toLowerCase()} successfully.`, task });
+    res.json({ success: true, message: `Task ${decision.toLowerCase()} successfully.`, task });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -706,6 +872,7 @@ export async function manualApproveTask(req: AuthRequest, res: Response): Promis
     };
 
     await task.save();
+    await clearParentFixFlagIfResolved(task);
 
     await AuditLog.create({
       organizationId: task.organizationId,

@@ -634,10 +634,20 @@ export const TaskMonitoringView: React.FC<Props> = ({
                         <div className="truncate font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
                           {tr(task.title)}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
                           <span>{tr(task.category)}</span>
                           <span>•</span>
                           <span>ID: {task._id.slice(-6).toUpperCase()}</span>
+                          {task.parentTaskId && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
+                              Child Fix #{task.fixRound || 1}
+                            </span>
+                          )}
+                          {task.childTaskIds && task.childTaskIds.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">
+                              {task.childTaskIds.length} Fix Child{task.childTaskIds.length > 1 ? 'ren' : ''}
+                            </span>
+                          )}
                         </div>
                       </td>
 

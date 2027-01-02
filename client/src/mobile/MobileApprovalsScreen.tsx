@@ -5,6 +5,8 @@ import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
 import { VoiceRecorderInput, RecordedVoice } from '../components/VoiceRecorderInput';
+import { FixItemsSelector } from '../components/FixItemsSelector';
+import { TaskRelationPanel } from '../components/TaskRelationPanel';
 import { MobileTaskCard } from './MobileTaskCard';
 import { formatRelativeTime, getInitials } from './mobileTypes';
 import { Lock, Check, Loader2, Camera, Volume2 } from 'lucide-react';
@@ -31,6 +33,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
   const [fixOpen, setFixOpen] = useState(false);
   const [fixReason, setFixReason] = useState('');
   const [fixVoice, setFixVoice] = useState<RecordedVoice | null>(null);
+  const [fixItemIds, setFixItemIds] = useState<string[]>([]);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const queue = tasks.filter((item) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status));
@@ -40,7 +43,8 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
     task: TaskInstance,
     decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED',
     remarks: string,
-    voice?: RecordedVoice | null
+    voice?: RecordedVoice | null,
+    selectedItemIds?: string[]
   ) => {
     setBusy(true);
     try {
@@ -55,18 +59,28 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
         voiceDurationSec = voice.durationSec;
       }
 
-      await api.reviewTask(task._id, decision, remarks, voiceUrl, voiceDurationSec);
+      const res = await api.reviewTask(
+        task._id,
+        decision,
+        remarks,
+        voiceUrl,
+        voiceDurationSec,
+        decision === 'CORRECTION_REQUIRED' ? selectedItemIds : undefined
+      );
       setRejectOpen(false);
       setRejectReason('');
       setFixOpen(false);
       setFixReason('');
       setFixVoice(null);
+      setFixItemIds([]);
       setSelectedId(null);
       onToast(
         decision === 'APPROVED'
           ? t('approvals.approvedToast')
           : decision === 'REJECTED'
           ? t('approvals.rejectedToast')
+          : res?.childTask?.title
+          ? `Child task created: ${res.childTask.title}`
           : t('approvals.fixToast')
       );
       onRefresh();
@@ -250,6 +264,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                   onClick={() => {
                     setFixReason('');
                     setFixVoice(null);
+                    setFixItemIds([]);
                     setFixOpen(true);
                   }}
                   className="px-3.5 py-3 rounded-2xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800 active:scale-95 disabled:opacity-50"
@@ -268,6 +283,9 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 </button>
               </div>
             </div>
+
+            {/* Linked Parent / Child Fix Tasks */}
+            <TaskRelationPanel compact task={current} />
 
             {/* Attached Comments & Voice Messages during Verification */}
             <TaskCommentsPanel
@@ -338,12 +356,18 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
 
       {fixOpen && current && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={() => setFixOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 mobile-safe-bottom">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-h-[88vh] overflow-y-auto bg-white rounded-t-[28px] p-5 space-y-3.5 mobile-safe-bottom">
             <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto" />
-            <div className="text-base font-bold text-slate-900">{t('approvals.fixTitle', 'Request Fix')}</div>
+            <div className="text-base font-bold text-slate-900">{t('approvals.fixTitle', 'Request Fix (New Child Task)')}</div>
             <p className="text-xs text-slate-500">
-              {t('approvals.fixDesc', 'Add a comment or record a voice note explaining what needs to be fixed.')}
+              {t('fix.modalDesc', 'Select the checklist item(s) that need fixing and add a comment or voice note. This creates a linked child task and keeps the original submission unchanged.')}
             </p>
+            <FixItemsSelector
+              items={current.checklistSnapshot}
+              selectedIds={fixItemIds}
+              onChange={setFixItemIds}
+              disabled={busy}
+            />
             <textarea
               rows={3}
               value={fixReason}
@@ -358,6 +382,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 onClick={() => {
                   setFixOpen(false);
                   setFixVoice(null);
+                  setFixItemIds([]);
                 }}
                 className="flex-1 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700"
               >
@@ -367,17 +392,21 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => {
+                  if (current.checklistSnapshot.length > 0 && fixItemIds.length === 0) {
+                    onToast(t('fix.selectAtLeastOne', 'Please select at least one checklist item to fix.'));
+                    return;
+                  }
                   if (!fixReason.trim() && !fixVoice) {
                     onToast(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
                     return;
                   }
-                  handleDecision(current, 'CORRECTION_REQUIRED', fixReason.trim(), fixVoice);
+                  handleDecision(current, 'CORRECTION_REQUIRED', fixReason.trim(), fixVoice, fixItemIds);
                 }}
                 className="flex-1 py-3 rounded-2xl text-xs font-bold text-white disabled:opacity-60 flex items-center justify-center gap-1.5"
                 style={{ background: '#D97706' }}
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{t('approvals.confirmFix', 'Send Fix Request')}</span>
+                <span>{t('approvals.confirmFix', 'Create Fix Task')}</span>
               </button>
             </div>
           </div>
