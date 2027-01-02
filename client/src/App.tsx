@@ -81,8 +81,10 @@ export const AppContent: React.FC = () => {
         setPendingReviewCount(dashRes.metrics.pendingReview || 0);
       }
       if (myRes?.success) {
-        const active = myRes.tasks.filter((t: any) =>
-          ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status)
+        const active = myRes.tasks.filter(
+          (t: any) =>
+            ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status) ||
+            t.subStatus === 'fixNeeded'
         );
         setMyActiveTasksCount(active.length);
       }

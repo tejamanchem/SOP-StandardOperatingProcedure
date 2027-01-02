@@ -102,7 +102,9 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
     ['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status)
   ).length;
   const countApproved = tasks.filter((t) => t.status === 'APPROVED').length;
-  const countCorrection = tasks.filter((t) => t.status === 'CORRECTION_REQUIRED').length;
+  const countCorrection = tasks.filter(
+    (t) => t.status === 'CORRECTION_REQUIRED' || t.subStatus === 'fixNeeded'
+  ).length;
   const countRejected = tasks.filter((t) => t.status === 'REJECTED').length;
 
   // Filter tasks
@@ -117,7 +119,12 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
     if (categoryTab === 'AWAITING_REVIEW' && !['SUBMITTED', 'HUMAN_REVIEW'].includes(t.status))
       return false;
     if (categoryTab === 'APPROVED' && t.status !== 'APPROVED') return false;
-    if (categoryTab === 'CORRECTION_REQUIRED' && t.status !== 'CORRECTION_REQUIRED') return false;
+    if (
+      categoryTab === 'CORRECTION_REQUIRED' &&
+      t.status !== 'CORRECTION_REQUIRED' &&
+      t.subStatus !== 'fixNeeded'
+    )
+      return false;
     if (categoryTab === 'REJECTED' && t.status !== 'REJECTED') return false;
 
     if (selectedDept !== 'ALL' && t.departmentId?.name !== selectedDept) return false;
@@ -444,7 +451,7 @@ export const SubmissionsView: React.FC<Props> = ({ initialSubmissionId }) => {
 
                       {/* Review Status */}
                       <td className="py-3.5 px-4">
-                        <StatusBadge status={t.status} isOverdue={t.isOverdue} />
+                        <StatusBadge status={t.status} isOverdue={t.isOverdue} subStatus={t.subStatus} />
                       </td>
 
                       {/* Reviewer */}

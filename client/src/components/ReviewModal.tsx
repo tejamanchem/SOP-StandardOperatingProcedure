@@ -3,6 +3,7 @@ import { TaskInstance } from '../types';
 import { api, resolveAssetUrl } from '../api';
 import { StatusBadge } from './StatusBadge';
 import { TaskCommentsPanel } from './TaskCommentsPanel';
+import { VoiceRecorderInput, RecordedVoice } from './VoiceRecorderInput';
 import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { X, CheckCircle, XCircle, AlertTriangle, Camera, CheckSquare, MessageSquare, ShieldAlert } from 'lucide-react';
@@ -17,6 +18,7 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
   const { isSuperAdmin } = usePermissions();
   const { t, tr } = useLanguage();
   const [remarks, setRemarks] = useState('');
+  const [reviewVoice, setReviewVoice] = useState<RecordedVoice | null>(null);
   const [comments, setComments] = useState(task.comments || []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -26,10 +28,25 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
       setError('A rejection reason is mandatory when rejecting a submission.');
       return;
     }
+    if (decision === 'CORRECTION_REQUIRED' && !remarks.trim() && !reviewVoice) {
+      setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
-      await api.reviewTask(task._id, decision, remarks);
+      let voiceUrl: string | undefined;
+      let voiceDurationSec: number | undefined;
+      if (reviewVoice) {
+        const upRes = await api.uploadVoiceNote(reviewVoice.blob, reviewVoice.filename);
+        if (!upRes?.success || !upRes.fileUrl) {
+          throw new Error('Voice upload failed');
+        }
+        voiceUrl = upRes.fileUrl;
+        voiceDurationSec = reviewVoice.durationSec;
+      }
+
+      await api.reviewTask(task._id, decision, remarks.trim(), voiceUrl, voiceDurationSec);
       onRefresh();
       onClose();
     } catch (err: any) {
@@ -48,7 +65,7 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono">
                 Executive Approval Desk
               </span>
-              <StatusBadge status={task.status} isOverdue={task.isOverdue} />
+              <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">{tr(task.title)}</h2>
             <div className="text-xs text-slate-500">
@@ -80,32 +97,57 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
             <div className="space-y-1.5">
               {task.checklistSnapshot.map((item) => {
                 const checked = (task.submission?.checklistAnswers as any)?.[item.id];
+                const itemPhotos = task.submission?.checklistPhotos?.[item.id] || [];
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-200 text-xs"
+                    className="p-3 rounded-xl bg-slate-50/80 border border-slate-200 text-xs space-y-2"
                   >
-                    <span className="text-slate-800 font-medium">{tr(item.text)}</span>
-                    <span
-                      className={`font-semibold px-2.5 py-0.5 rounded-full text-[11px] ${
-                        checked
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}
-                    >
-                      {checked ? t('common.verified') : t('common.missed')}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-800 font-medium">{tr(item.text)}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {itemPhotos.length > 0 && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                            <Camera className="w-3 h-3" /> {itemPhotos.length}
+                          </span>
+                        )}
+                        <span
+                          className={`font-semibold px-2.5 py-0.5 rounded-full text-[11px] ${
+                            checked
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}
+                        >
+                          {checked ? t('common.verified') : t('common.missed')}
+                        </span>
+                      </div>
+                    </div>
+                    {itemPhotos.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {itemPhotos.map((url, pIdx) => (
+                          <a
+                            key={`${item.id}-${pIdx}`}
+                            href={resolveAssetUrl(url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg overflow-hidden border border-slate-200 aspect-video block bg-slate-100"
+                          >
+                            <img src={resolveAssetUrl(url)} alt={`Item ${pIdx + 1}`} className="w-full h-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Evidence Photos */}
+          {/* Final Photo Evidence */}
           <div className="space-y-2.5">
             <h4 className="font-semibold text-slate-700 text-xs uppercase tracking-wider flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-amber-600" />
-              <span>Showroom Photo Evidence ({task.submission?.photoEvidenceUrls?.length || 0})</span>
+              <span>{t('exec.finalPhotos', 'Final Photo Evidence')} ({task.submission?.photoEvidenceUrls?.length || 0})</span>
             </h4>
             {(!task.submission?.photoEvidenceUrls || task.submission.photoEvidenceUrls.length === 0) ? (
               <p className="text-xs text-slate-500 italic p-3 bg-slate-50 rounded-xl border border-slate-200">
@@ -157,14 +199,20 @@ export const ReviewModal: React.FC<Props> = ({ task, onClose, onRefresh }) => {
           />
 
           {/* Manager Remarks Input */}
-          <div className="space-y-1.5">
-            <label className="font-semibold text-slate-800 text-xs">Approval / Review Notes (Optional)</label>
+          <div className="space-y-2">
+            <label className="font-semibold text-slate-800 text-xs">Approval / Fix Request Notes</label>
             <textarea
               rows={2}
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Add any feedback, verification comments, or instructions for the associate..."
+              placeholder={t('approvals.fixPlaceholder', 'Add any feedback, verification comments, or instructions for the associate...')}
               className="w-full bg-slate-50/70 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-amber-500 transition-all resize-none"
+            />
+            <VoiceRecorderInput
+              value={reviewVoice}
+              onChange={setReviewVoice}
+              disabled={submitting}
+              label="Voice Feedback (required if requesting fix without text)"
             />
           </div>
         </div>

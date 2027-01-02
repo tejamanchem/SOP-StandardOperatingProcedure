@@ -168,6 +168,7 @@ export const api = {
 
   async submitTask(taskId: string, payload: {
     checklistAnswers: Record<string, boolean>;
+    checklistPhotos?: Record<string, string[]>;
     photoEvidenceUrls: string[];
     employeeNotes?: string;
   }) {
@@ -374,11 +375,17 @@ export const api = {
     return handleResponse<any>(res);
   },
 
-  async reviewTask(taskId: string, decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED', remarks: string) {
+  async reviewTask(
+    taskId: string,
+    decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED',
+    remarks: string,
+    voiceUrl?: string,
+    voiceDurationSec?: number
+  ) {
     const res = await fetch(`${API_BASE}/tasks/${taskId}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify({ decision, remarks }),
+      body: JSON.stringify({ decision, remarks, voiceUrl, voiceDurationSec }),
     });
     return handleResponse<any>(res);
   },

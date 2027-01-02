@@ -18,6 +18,8 @@ import {
   Trash2,
   FileText,
   Clock,
+  Volume2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface Props {
@@ -38,9 +40,13 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
   });
 
   const [photos, setPhotos] = useState<string[]>(task.submission?.photoEvidenceUrls || []);
+  const [checklistPhotos, setChecklistPhotos] = useState<Record<string, string[]>>(() =>
+    task.submission?.checklistPhotos ? { ...task.submission.checklistPhotos } : {}
+  );
   const [employeeNotes, setEmployeeNotes] = useState<string>(task.submission?.employeeNotes || '');
   const [comments, setComments] = useState(task.comments || []);
   const [uploading, setUploading] = useState<boolean>(false);
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [submittedTask, setSubmittedTask] = useState<TaskInstance | null>(null);
@@ -63,7 +69,36 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
       setError(err.message || 'Photo upload failed');
     } finally {
       setUploading(false);
+      e.target.value = '';
     }
+  };
+
+  const handleItemPhotoUpload = async (itemId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setUploadingItemId(itemId);
+    setError('');
+    try {
+      const file = e.target.files[0];
+      const res = await api.uploadPhoto(file);
+      if (res.success && res.fileUrl) {
+        setChecklistPhotos((prev) => ({
+          ...prev,
+          [itemId]: [...(prev[itemId] || []), res.fileUrl],
+        }));
+      }
+    } catch (err: any) {
+      setError(err.message || 'Photo upload failed');
+    } finally {
+      setUploadingItemId(null);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveItemPhoto = (itemId: string, idxToRemove: number) => {
+    setChecklistPhotos((prev) => ({
+      ...prev,
+      [itemId]: (prev[itemId] || []).filter((_, idx) => idx !== idxToRemove),
+    }));
   };
 
   const handleRemovePhoto = (indexToRemove: number) => {
@@ -86,7 +121,18 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
     );
 
     if (uncompletedRequired.length > 0) {
-      setError(`Please complete all mandatory items: "${uncompletedRequired[0].text}"`);
+      setError(`Please complete all mandatory items: "${tr(uncompletedRequired[0].text)}"`);
+      return;
+    }
+
+    const missingPhotoItem = task.checklistSnapshot.find(
+      (item) =>
+        item.requiresPhoto &&
+        (item.isRequired || checklistAnswers[item.id]) &&
+        !(checklistPhotos[item.id]?.length > 0)
+    );
+    if (missingPhotoItem) {
+      setError(`${t('exec.itemPhotoRequired', 'Please attach a photo for:')} "${tr(missingPhotoItem.text)}"`);
       return;
     }
 
@@ -94,6 +140,7 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
     try {
       const res = await api.submitTask(task._id, {
         checklistAnswers,
+        checklistPhotos,
         photoEvidenceUrls: photos,
         employeeNotes,
       });
@@ -125,7 +172,11 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
   };
 
   const activeTask = submittedTask || task;
-  const isReadOnly = ['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(activeTask.status);
+  const isFixNeeded = activeTask.subStatus === 'fixNeeded';
+  const isReadOnly =
+    activeTask.status === 'APPROVED' ||
+    activeTask.status === 'REJECTED' ||
+    (['SUBMITTED', 'HUMAN_REVIEW'].includes(activeTask.status) && !isFixNeeded);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -137,7 +188,7 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
                 {tr(activeTask.category)}
               </span>
-              <StatusBadge status={activeTask.status} isOverdue={activeTask.isOverdue} />
+              <StatusBadge status={activeTask.status} isOverdue={activeTask.isOverdue} subStatus={activeTask.subStatus} />
               {activeTask.status !== 'APPROVED' && (
                 <CountdownTimer targetDate={activeTask.timestamps.completionDeadline} label={t('common.due')} />
               )}
@@ -181,8 +232,40 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
             </div>
           )}
 
+          {/* Fix Needed Banner */}
+          {isFixNeeded && !submittedTask && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1 flex-1">
+                <h4 className="font-bold text-amber-900 text-sm">{t('status.fixNeeded', 'Fix Needed')}</h4>
+                <p className="text-xs text-amber-800">
+                  {t('exec.fixNeededBanner', 'Reviewer requested changes. Please update the checklist/photos and resubmit.')}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Reviewer Feedback (text or voice) */}
+          {(activeTask.humanReview?.remarks || activeTask.humanReview?.voiceUrl) && !submittedTask && (
+            <div className="p-4 rounded-xl bg-white border border-amber-200 space-y-2">
+              <div className="font-bold text-amber-800 text-xs">{t('exec.reviewerFeedback', 'Reviewer Feedback')}</div>
+              {activeTask.humanReview?.remarks && (
+                <p className="text-xs text-slate-700 leading-relaxed">{activeTask.humanReview.remarks}</p>
+              )}
+              {activeTask.humanReview?.voiceUrl && (
+                <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                  <div className="text-[11px] font-semibold text-amber-900 flex items-center gap-1">
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{t('comments.voiceMessage', 'Voice Message')}</span>
+                  </div>
+                  <audio controls preload="metadata" src={resolveAssetUrl(activeTask.humanReview.voiceUrl)} className="w-full h-9" />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Awaiting Approval State Banner */}
-          {(activeTask.status === 'SUBMITTED' || activeTask.status === 'HUMAN_REVIEW') && !submittedTask && (
+          {(activeTask.status === 'SUBMITTED' || activeTask.status === 'HUMAN_REVIEW') && !submittedTask && !isFixNeeded && (
             <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 flex items-center gap-3">
               <Clock className="w-5 h-5 text-purple-600 shrink-0" />
               <div>
@@ -223,47 +306,125 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
             </div>
 
             <div className="space-y-2">
-              {activeTask.checklistSnapshot.map((item) => (
-                <label
-                  key={item.id}
-                  className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all ${
-                    isReadOnly ? 'cursor-default' : 'cursor-pointer'
-                  } ${
-                    checklistAnswers[item.id]
-                      ? 'bg-slate-50 border-slate-200 text-slate-800'
-                      : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checklistAnswers[item.id] || false}
-                    onChange={() => !isReadOnly && toggleCheck(item.id)}
-                    disabled={isReadOnly}
-                    className="mt-0.5 w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-xs sm:text-sm font-medium ${checklistAnswers[item.id] ? 'line-through text-slate-400' : 'text-slate-900'}`}>
-                        {tr(item.text)}
-                      </span>
-                      {item.isRequired && (
-                        <span className="text-[10px] text-amber-800 font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 border border-amber-200 shrink-0">
-                          {t('required')}
-                        </span>
-                      )}
-                    </div>
+              {activeTask.checklistSnapshot.map((item) => {
+                const checked = !!checklistAnswers[item.id];
+                const itemPhotos = checklistPhotos[item.id] || [];
+                const isUploadingThis = uploadingItemId === item.id;
+                const showPhotoSlot =
+                  item.requiresPhoto && (!isReadOnly ? checked || itemPhotos.length > 0 : itemPhotos.length > 0);
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border overflow-hidden transition-all ${
+                      checked
+                        ? 'bg-slate-50 border-slate-200 text-slate-800'
+                        : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    <label
+                      className={`flex items-start gap-3 p-3.5 ${
+                        isReadOnly ? 'cursor-default' : 'cursor-pointer'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => !isReadOnly && toggleCheck(item.id)}
+                        disabled={isReadOnly}
+                        className="mt-0.5 w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className={`text-xs sm:text-sm font-medium ${checked ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                            {tr(item.text)}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {item.requiresPhoto && (
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border inline-flex items-center gap-1 ${
+                                  itemPhotos.length > 0
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                }`}
+                              >
+                                <Camera className="w-3 h-3" />
+                                {t('photo')}
+                                {itemPhotos.length > 0 ? ` (${itemPhotos.length})` : ''}
+                              </span>
+                            )}
+                            {item.isRequired && (
+                              <span className="text-[10px] text-amber-800 font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 border border-amber-200">
+                                {t('required')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </label>
+
+                    {showPhotoSlot && (
+                      <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 bg-white space-y-2">
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          {itemPhotos.map((url, idx) => (
+                            <div
+                              key={`${item.id}-${idx}`}
+                              className="relative group rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100"
+                            >
+                              <img src={resolveAssetUrl(url)} alt={`Item ${idx + 1}`} className="w-full h-full object-cover" />
+                              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                                <a
+                                  href={resolveAssetUrl(url)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-1.5 py-1 rounded bg-white text-slate-900 text-[10px] font-semibold"
+                                >
+                                  View
+                                </a>
+                                {!isReadOnly && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveItemPhoto(item.id, idx)}
+                                    className="p-1 rounded bg-rose-600 hover:bg-rose-700 text-white"
+                                    title="Remove photo"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+
+                          {!isReadOnly && (
+                            <label className="border-2 border-dashed border-indigo-300 hover:border-indigo-400 rounded-lg flex flex-col items-center justify-center p-2 text-center cursor-pointer bg-indigo-50/50 hover:bg-indigo-50 transition-all aspect-video">
+                              <Camera className="w-4 h-4 text-indigo-600 mb-0.5" />
+                              <span className="text-[10px] font-bold text-indigo-700">
+                                {isUploadingThis ? t('exec.uploading', 'Uploading...') : t('exec.addItemPhoto', 'Add Photo')}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                onChange={(e) => handleItemPhotoUpload(item.id, e)}
+                                disabled={isUploadingThis}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </label>
-              ))}
+                );
+              })}
             </div>
           </div>
 
-          {/* Photo Evidence Section */}
+          {/* Final Photo Evidence Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 flex items-center gap-2 text-xs uppercase tracking-wider">
                 <Camera className="w-4 h-4 text-slate-500" />
-                <span>Showroom Photo Evidence</span>
+                <span>{t('exec.finalPhotos', 'Final Photo Evidence')}</span>
               </h3>
               <span className="text-xs text-slate-400">
                 {photos.length} photo{photos.length === 1 ? '' : 's'} attached
@@ -355,6 +516,10 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
               <span className="text-emerald-700 font-semibold flex items-center gap-1">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Approved & Signed Off
               </span>
+            ) : isFixNeeded ? (
+              <span className="text-amber-800 font-semibold flex items-center gap-1">
+                <AlertTriangle className="w-4 h-4 text-amber-600" /> {t('status.fixNeeded', 'Fix Needed')} — Update & resubmit
+              </span>
             ) : (activeTask.status === 'SUBMITTED' || activeTask.status === 'HUMAN_REVIEW') ? (
               <span className="text-purple-700 font-medium flex items-center gap-1">
                 <Clock className="w-4 h-4 text-purple-600" /> Awaiting Management Approval
@@ -385,15 +550,15 @@ export const TaskExecutionModal: React.FC<Props> = ({ task, onClose, onRefresh }
               Close
             </button>
 
-            {!['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(activeTask.status) && (
+            {!isReadOnly && (
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitting || uploading}
+                disabled={submitting || uploading || Boolean(uploadingItemId)}
                 className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs flex items-center gap-2 transition-all disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span>{submitting ? 'Submitting...' : 'Submit Task'}</span>
+                <span>{submitting ? 'Submitting...' : isFixNeeded ? 'Resubmit Task' : 'Submit Task'}</span>
               </button>
             )}
           </div>

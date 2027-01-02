@@ -43,14 +43,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, pass: string) => {
-    setLoading(true);
-    try {
-      const res = await api.login(email, pass);
-      localStorage.setItem('avani_token', res.token);
-      setUser(res.user);
-    } finally {
-      setLoading(false);
-    }
+    // Do NOT toggle global `loading` here — toggling it unmounts the login
+    // screen and clears the error banner when the password is incorrect.
+    const res = await api.login(email, pass);
+    localStorage.setItem('avani_token', res.token);
+    setUser(res.user);
   };
 
   const logout = () => {

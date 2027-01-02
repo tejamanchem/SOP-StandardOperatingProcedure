@@ -43,12 +43,19 @@ export const MobileTaskCard: React.FC<Props> = ({ task, onClick }) => {
               {tr(task.title)}
             </div>
           </div>
-          <span
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
-            style={{ background: meta.bg, color: meta.text }}
-          >
-            {t(`status.${statusKey}`, meta.label)}
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span
+              className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+              style={{ background: meta.bg, color: meta.text }}
+            >
+              {t(`status.${statusKey}`, meta.label)}
+            </span>
+            {task.subStatus === 'fixNeeded' && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
+                {t('status.fixNeeded', 'Fix Needed')}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">

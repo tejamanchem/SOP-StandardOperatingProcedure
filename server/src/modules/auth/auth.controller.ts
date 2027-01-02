@@ -25,13 +25,13 @@ export async function login(req: Request, res: Response): Promise<void> {
       .populate('departmentId', 'name code floorNumber');
 
     if (!user) {
-      res.status(401).json({ success: false, message: 'Invalid credentials.' });
+      res.status(401).json({ success: false, message: 'No account found with this email address.' });
       return;
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      res.status(401).json({ success: false, message: 'Invalid credentials.' });
+      res.status(401).json({ success: false, message: 'Incorrect password. Please check your password and try again.' });
       return;
     }
 

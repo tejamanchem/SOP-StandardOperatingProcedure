@@ -3,7 +3,7 @@ import { TaskInstance } from '../types';
 import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { MobileTaskCard } from './MobileTaskCard';
-import { Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, ArrowUpDown } from 'lucide-react';
 
 interface Props {
   tasks: TaskInstance[];
@@ -27,12 +27,23 @@ export const MobileTasksScreen: React.FC<Props> = ({ tasks, loading, onRefresh, 
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DUE_SOON' | 'DUE_LATEST' | 'PRIORITY'>('NEWEST');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tasks.filter((item) => {
+    const priorityRank: Record<string, number> = {
+      CRITICAL: 4,
+      HIGH: 3,
+      MEDIUM: 2,
+      LOW: 1,
+    };
+    const matches = tasks.filter((item) => {
       if (filter === 'PENDING' && item.status !== 'ASSIGNED') return false;
-      if (filter === 'ACTIVE' && !['ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(item.status))
+      if (
+        filter === 'ACTIVE' &&
+        !['ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(item.status) &&
+        item.subStatus !== 'fixNeeded'
+      )
         return false;
       if (filter === 'SUBMITTED' && !['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status)) return false;
       if (
@@ -51,7 +62,23 @@ export const MobileTasksScreen: React.FC<Props> = ({ tasks, loading, onRefresh, 
         (item.departmentId?.name || '').toLowerCase().includes(q)
       );
     });
-  }, [tasks, search, filter]);
+
+    return [...matches].sort((a, b) => {
+      const aAssigned = new Date(a.timestamps?.assignedAt || 0).getTime();
+      const bAssigned = new Date(b.timestamps?.assignedAt || 0).getTime();
+      const aDue = new Date(a.timestamps?.completionDeadline || 0).getTime();
+      const bDue = new Date(b.timestamps?.completionDeadline || 0).getTime();
+
+      if (sortBy === 'OLDEST') return aAssigned - bAssigned;
+      if (sortBy === 'DUE_SOON') return aDue - bDue;
+      if (sortBy === 'DUE_LATEST') return bDue - aDue;
+      if (sortBy === 'PRIORITY') {
+        const diff = (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0);
+        return diff !== 0 ? diff : bAssigned - aAssigned;
+      }
+      return bAssigned - aAssigned;
+    });
+  }, [tasks, search, filter, sortBy]);
 
   return (
     <div className="pb-28">
@@ -75,15 +102,32 @@ export const MobileTasksScreen: React.FC<Props> = ({ tasks, loading, onRefresh, 
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('tasks.searchPlaceholder')}
-            className="w-full text-xs text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none"
-          />
+        <div className="flex items-center gap-2">
+          <div className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('tasks.searchPlaceholder')}
+              className="w-full text-xs text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none min-w-0"
+            />
+          </div>
+          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-2xl px-2.5 py-2.5 shrink-0">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label={t('sort.label', 'Sort')}
+              className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+            >
+              <option value="NEWEST">{t('sort.newest', 'Newest First')}</option>
+              <option value="OLDEST">{t('sort.oldest', 'Oldest First')}</option>
+              <option value="DUE_SOON">{t('sort.dueSoon', 'Due Soonest')}</option>
+              <option value="DUE_LATEST">{t('sort.dueLatest', 'Due Latest')}</option>
+              <option value="PRIORITY">{t('sort.priority', 'Highest Priority')}</option>
+            </select>
+          </div>
         </div>
 
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">

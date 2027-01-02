@@ -23,6 +23,7 @@ import {
   Layers,
   Sparkles,
   Send,
+  ArrowUpDown,
 } from 'lucide-react';
 
 interface Props {
@@ -38,6 +39,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [dueDateFilter, setDueDateFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DUE_SOON' | 'DUE_LATEST' | 'PRIORITY'>('NEWEST');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -67,8 +69,10 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
   }).length;
 
   const countPending = tasks.filter((t) => t.status === 'ASSIGNED').length;
-  const countInProgress = tasks.filter((t) =>
-    ['ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status)
+  const countInProgress = tasks.filter(
+    (t) =>
+      ['ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(t.status) ||
+      t.subStatus === 'fixNeeded'
   ).length;
   const countOverdue = tasks.filter((t) => t.isOverdue && !['APPROVED', 'REJECTED'].includes(t.status)).length;
   const countCompleted = tasks.filter((t) => t.status === 'APPROVED').length;
@@ -84,7 +88,10 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
 
     // Status Tab Filter
     if (statusFilter === 'ACTIVE') {
-      if (!['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(task.status))
+      if (
+        !['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(task.status) &&
+        task.subStatus !== 'fixNeeded'
+      )
         return false;
     } else if (statusFilter === 'SUBMITTED') {
       if (!['SUBMITTED', 'HUMAN_REVIEW'].includes(task.status)) return false;
@@ -107,6 +114,29 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
     }
 
     return true;
+  });
+
+  const priorityRank: Record<string, number> = {
+    CRITICAL: 4,
+    HIGH: 3,
+    MEDIUM: 2,
+    LOW: 1,
+  };
+
+  const sortedTasks = [...filteredTasks].sort((a, b) => {
+    const aAssigned = new Date(a.timestamps?.assignedAt || 0).getTime();
+    const bAssigned = new Date(b.timestamps?.assignedAt || 0).getTime();
+    const aDue = new Date(a.timestamps?.completionDeadline || 0).getTime();
+    const bDue = new Date(b.timestamps?.completionDeadline || 0).getTime();
+
+    if (sortBy === 'OLDEST') return aAssigned - bAssigned;
+    if (sortBy === 'DUE_SOON') return aDue - bDue;
+    if (sortBy === 'DUE_LATEST') return bDue - aDue;
+    if (sortBy === 'PRIORITY') {
+      const diff = (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0);
+      return diff !== 0 ? diff : bAssigned - aAssigned;
+    }
+    return bAssigned - aAssigned;
   });
 
   return (
@@ -286,6 +316,23 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
             <option value="MEDIUM">{tr('MEDIUM')}</option>
             <option value="LOW">{tr('LOW')}</option>
           </select>
+
+          {/* Sort Option */}
+          <div className="flex items-center gap-1.5">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label={t('sort.label', 'Sort')}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 font-semibold cursor-pointer"
+            >
+              <option value="NEWEST">{t('sort.newest', 'Newest First')}</option>
+              <option value="OLDEST">{t('sort.oldest', 'Oldest First')}</option>
+              <option value="DUE_SOON">{t('sort.dueSoon', 'Due Soonest')}</option>
+              <option value="DUE_LATEST">{t('sort.dueLatest', 'Due Latest')}</option>
+              <option value="PRIORITY">{t('sort.priority', 'Highest Priority')}</option>
+            </select>
+          </div>
         </div>
 
         {/* View Toggle: Cards vs Table */}
@@ -335,14 +382,15 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
       ) : viewMode === 'cards' ? (
         /* Card Grid View */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredTasks.map((task) => {
+          {sortedTasks.map((task) => {
             const totalItems = task.checklistSnapshot.length;
             const completedItems = task.submission?.checklistAnswers
               ? Object.values(task.submission.checklistAnswers).filter(Boolean).length
               : 0;
             const progress = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
             const isCompleted = ['APPROVED', 'REJECTED'].includes(task.status);
-            const isSubmitted = ['SUBMITTED', 'HUMAN_REVIEW'].includes(task.status);
+            const isFixNeeded = task.subStatus === 'fixNeeded';
+            const isSubmitted = ['SUBMITTED', 'HUMAN_REVIEW'].includes(task.status) && !isFixNeeded;
 
             return (
               <div
@@ -354,7 +402,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono">
                       {tr(task.category)}
                     </span>
-                    <StatusBadge status={task.status} isOverdue={task.isOverdue} />
+                    <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
                   </div>
 
                   <h3 className="font-bold text-slate-900 text-sm line-clamp-2 leading-snug">
@@ -410,6 +458,8 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                   className={`w-full py-2.5 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all ${
                     isCompleted
                       ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      : isFixNeeded
+                      ? 'bg-amber-600 hover:bg-amber-700 text-white'
                       : isSubmitted
                       ? 'bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200'
                       : 'bg-indigo-600 hover:bg-indigo-700 text-white'
@@ -419,6 +469,12 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>{t('common.viewCompleted')}</span>
+                    </>
+                  ) : isFixNeeded ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>{t('status.fixNeeded', 'Fix Needed')} — Resubmit</span>
+                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
                     </>
                   ) : isSubmitted ? (
                     <>
@@ -454,7 +510,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filteredTasks.map((task) => (
+                {sortedTasks.map((task) => (
                   <tr
                     key={task._id}
                     onClick={() => onOpenTask(task)}
@@ -477,7 +533,7 @@ export const MyTasksView: React.FC<Props> = ({ onOpenTask }) => {
                       {task.checklistSnapshot.length} items
                     </td>
                     <td className="py-3.5 px-4">
-                      <StatusBadge status={task.status} isOverdue={task.isOverdue} />
+                      <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <button

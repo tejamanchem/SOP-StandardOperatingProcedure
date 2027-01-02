@@ -128,6 +128,7 @@ export interface TaskInstance {
   category: string;
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   status: TaskStatus;
+  subStatus?: string | null;
   isOverdue: boolean;
   escalationLevel: number;
   sopVersion: string;
@@ -148,6 +149,7 @@ export interface TaskInstance {
   checklistSnapshot: ChecklistItem[];
   submission?: {
     checklistAnswers: Record<string, boolean>;
+    checklistPhotos?: Record<string, string[]>;
     photoEvidenceUrls: string[];
     employeeNotes?: string;
   };
@@ -166,6 +168,7 @@ export interface TaskInstance {
     reviewerUserId?: any;
     decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED';
     remarks: string;
+    voiceUrl?: string;
     reviewedAt: string;
   };
   comments?: TaskComment[];

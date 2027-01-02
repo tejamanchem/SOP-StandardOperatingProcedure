@@ -4,9 +4,10 @@ import { api, resolveAssetUrl } from '../api';
 import { usePermissions } from '../hooks/usePermissions';
 import { useLanguage } from '../context/LanguageContext';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
+import { VoiceRecorderInput, RecordedVoice } from '../components/VoiceRecorderInput';
 import { MobileTaskCard } from './MobileTaskCard';
 import { formatRelativeTime, getInitials } from './mobileTypes';
-import { Lock, Check, Loader2, Camera } from 'lucide-react';
+import { Lock, Check, Loader2, Camera, Volume2 } from 'lucide-react';
 
 interface Props {
   tasks: TaskInstance[];
@@ -27,6 +28,9 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [fixOpen, setFixOpen] = useState(false);
+  const [fixReason, setFixReason] = useState('');
+  const [fixVoice, setFixVoice] = useState<RecordedVoice | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const queue = tasks.filter((item) => ['SUBMITTED', 'HUMAN_REVIEW'].includes(item.status));
@@ -35,13 +39,28 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
   const handleDecision = async (
     task: TaskInstance,
     decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED',
-    remarks: string
+    remarks: string,
+    voice?: RecordedVoice | null
   ) => {
     setBusy(true);
     try {
-      await api.reviewTask(task._id, decision, remarks);
+      let voiceUrl: string | undefined;
+      let voiceDurationSec: number | undefined;
+      if (voice) {
+        const upRes = await api.uploadVoiceNote(voice.blob, voice.filename);
+        if (!upRes?.success || !upRes.fileUrl) {
+          throw new Error('Voice upload failed');
+        }
+        voiceUrl = upRes.fileUrl;
+        voiceDurationSec = voice.durationSec;
+      }
+
+      await api.reviewTask(task._id, decision, remarks, voiceUrl, voiceDurationSec);
       setRejectOpen(false);
       setRejectReason('');
+      setFixOpen(false);
+      setFixReason('');
+      setFixVoice(null);
       setSelectedId(null);
       onToast(
         decision === 'APPROVED'
@@ -102,9 +121,16 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-4 border-b border-slate-100 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
-                    {tr(current.category)}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                      {tr(current.category)}
+                    </span>
+                    {current.subStatus === 'fixNeeded' && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                        {t('status.fixNeeded', 'Fix Needed')}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-slate-500">
                     {formatRelativeTime(current.timestamps?.submittedAt)}
                   </span>
@@ -124,7 +150,7 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
 
               <div className="p-4 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">{t('approvals.photoEvidence')}</span>
+                  <span className="font-bold text-slate-700">{t('exec.finalPhotos', 'Final Photo Evidence')}</span>
                   <span className="text-slate-500">
                     {current.submission?.photoEvidenceUrls?.length || 0} {t('photos')}
                   </span>
@@ -158,16 +184,47 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 </div>
                 {current.checklistSnapshot.map((c) => {
                   const ok = !!(current.submission?.checklistAnswers as any)?.[c.id];
+                  const itemPhotos = current.submission?.checklistPhotos?.[c.id] || [];
                   return (
-                    <div key={c.id} className="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 rounded-xl px-3 py-2">
-                      <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                        {ok ? <Check className="w-3 h-3" strokeWidth={3} /> : '!'}
-                      </span>
-                      <span className="flex-1 leading-snug">{tr(c.text)}</span>
+                    <div key={c.id} className="bg-slate-50 rounded-xl px-3 py-2 space-y-2 border border-slate-100">
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                          {ok ? <Check className="w-3 h-3" strokeWidth={3} /> : '!'}
+                        </span>
+                        <span className="flex-1 leading-snug">{tr(c.text)}</span>
+                        {itemPhotos.length > 0 && (
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                            <Camera className="w-3 h-3" /> {itemPhotos.length}
+                          </span>
+                        )}
+                      </div>
+                      {itemPhotos.length > 0 && (
+                        <div className="grid grid-cols-3 gap-1.5 pl-6">
+                          {itemPhotos.map((url, idx) => (
+                            <div
+                              key={`${c.id}-${idx}`}
+                              onClick={() => setLightboxUrl(resolveAssetUrl(url))}
+                              className="h-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 cursor-pointer"
+                            >
+                              <img src={resolveAssetUrl(url)} alt={`Item ${idx + 1}`} className="w-full h-full object-cover" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
+
+              {current.humanReview?.voiceUrl && (
+                <div className="mx-4 mb-3 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1">
+                  <div className="font-semibold text-amber-900 flex items-center gap-1">
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{t('exec.reviewerFeedback', 'Reviewer Feedback')}</span>
+                  </div>
+                  <audio controls preload="metadata" src={resolveAssetUrl(current.humanReview.voiceUrl)} className="w-full h-9" />
+                </div>
+              )}
 
               {current.submission?.employeeNotes && (
                 <div className="mx-4 mb-4 p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-slate-700 italic">
@@ -190,13 +247,11 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() =>
-                    handleDecision(
-                      current,
-                      'CORRECTION_REQUIRED',
-                      'Please re-check items and re-upload clear photo evidence.'
-                    )
-                  }
+                  onClick={() => {
+                    setFixReason('');
+                    setFixVoice(null);
+                    setFixOpen(true);
+                  }}
                   className="px-3.5 py-3 rounded-2xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800 active:scale-95 disabled:opacity-50"
                 >
                   {t('approvals.fix')}
@@ -275,6 +330,54 @@ export const MobileApprovalsScreen: React.FC<Props> = ({
                 style={{ background: '#DC2626' }}
               >
                 {t('approvals.confirmReject')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {fixOpen && current && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={() => setFixOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 mobile-safe-bottom">
+            <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto" />
+            <div className="text-base font-bold text-slate-900">{t('approvals.fixTitle', 'Request Fix')}</div>
+            <p className="text-xs text-slate-500">
+              {t('approvals.fixDesc', 'Add a comment or record a voice note explaining what needs to be fixed.')}
+            </p>
+            <textarea
+              rows={3}
+              value={fixReason}
+              onChange={(e) => setFixReason(e.target.value)}
+              placeholder={t('approvals.fixPlaceholder', 'Describe what needs to be fixed...')}
+              className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-900 focus:outline-none focus:border-amber-400"
+            />
+            <VoiceRecorderInput value={fixVoice} onChange={setFixVoice} disabled={busy} />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setFixOpen(false);
+                  setFixVoice(null);
+                }}
+                className="flex-1 py-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (!fixReason.trim() && !fixVoice) {
+                    onToast(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+                    return;
+                  }
+                  handleDecision(current, 'CORRECTION_REQUIRED', fixReason.trim(), fixVoice);
+                }}
+                className="flex-1 py-3 rounded-2xl text-xs font-bold text-white disabled:opacity-60 flex items-center justify-center gap-1.5"
+                style={{ background: '#D97706' }}
+              >
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{t('approvals.confirmFix', 'Send Fix Request')}</span>
               </button>
             </div>
           </div>

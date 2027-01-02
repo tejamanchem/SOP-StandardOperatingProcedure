@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskCommentsPanel } from '../components/TaskCommentsPanel';
+import { VoiceRecorderInput, RecordedVoice } from '../components/VoiceRecorderInput';
 import {
   ArrowLeft,
   CheckCircle,
@@ -20,6 +21,7 @@ import {
   Send,
   ExternalLink,
   RefreshCw,
+  Volume2,
 } from 'lucide-react';
 
 interface Props {
@@ -39,6 +41,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [remarks, setRemarks] = useState('');
+  const [reviewVoice, setReviewVoice] = useState<RecordedVoice | null>(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [fullImageUrl, setFullImageUrl] = useState<string | null>(null);
@@ -72,13 +75,33 @@ export const SubmissionDetailView: React.FC<Props> = ({
       setError('A detailed rejection reason is mandatory when rejecting a submission.');
       return;
     }
+    if (decision === 'CORRECTION_REQUIRED' && !remarks.trim() && !reviewVoice) {
+      setError(t('approvals.fixRequired', 'Please enter a comment or record a voice message to request a fix.'));
+      return;
+    }
 
     setSubmitting(true);
     setError('');
     try {
-      await api.reviewTask(submissionId, decision, remarks);
-      setSuccessMsg(`Submission marked as ${decision.toLowerCase()} successfully.`);
+      let voiceUrl: string | undefined;
+      let voiceDurationSec: number | undefined;
+      if (reviewVoice) {
+        const upRes = await api.uploadVoiceNote(reviewVoice.blob, reviewVoice.filename);
+        if (!upRes?.success || !upRes.fileUrl) {
+          throw new Error('Voice upload failed');
+        }
+        voiceUrl = upRes.fileUrl;
+        voiceDurationSec = reviewVoice.durationSec;
+      }
+
+      await api.reviewTask(submissionId, decision, remarks.trim(), voiceUrl, voiceDurationSec);
+      setSuccessMsg(
+        decision === 'CORRECTION_REQUIRED'
+          ? 'Fix requested. Main status preserved and sub-status set to fixNeeded.'
+          : `Submission marked as ${decision.toLowerCase()} successfully.`
+      );
       setRemarks('');
+      setReviewVoice(null);
       await loadSubmission();
       if (onRefreshList) onRefreshList();
     } catch (err: any) {
@@ -134,7 +157,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
             <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 font-semibold border border-purple-200">
               SUBMISSION ID: SUB-{task._id.slice(-6).toUpperCase()}
             </span>
-            <StatusBadge status={task.status} isOverdue={task.isOverdue} />
+            <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
           </div>
         </div>
 
@@ -191,7 +214,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <Camera className="w-4 h-4 text-purple-600" />
-                <span>Showroom Photographic Evidence</span>
+                <span>{t('exec.finalPhotos', 'Final Photo Evidence')}</span>
               </h3>
               <span className="text-xs font-mono text-slate-500">
                 {task.submission?.photoEvidenceUrls?.length || 0} photo(s) submitted
@@ -238,33 +261,57 @@ export const SubmissionDetailView: React.FC<Props> = ({
             <div className="space-y-2">
               {task.checklistSnapshot.map((item, idx) => {
                 const checked = (task.submission?.checklistAnswers as any)?.[item.id];
+                const itemPhotos = task.submission?.checklistPhotos?.[item.id] || [];
                 return (
                   <div
                     key={item.id || idx}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-200 text-xs"
+                    className="p-3 rounded-xl bg-slate-50/80 border border-slate-200 text-xs space-y-2"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                          checked
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'bg-rose-50 border-rose-300 text-rose-600'
-                        }`}
-                      >
-                        {checked ? <CheckCircle className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
+                            checked
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-rose-50 border-rose-300 text-rose-600'
+                          }`}
+                        >
+                          {checked ? <CheckCircle className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                        </div>
+                        <span className="text-slate-800 font-medium">{tr(item.text)}</span>
                       </div>
-                      <span className="text-slate-800 font-medium">{tr(item.text)}</span>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {itemPhotos.length > 0 && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1">
+                            <Camera className="w-3 h-3" /> {itemPhotos.length}
+                          </span>
+                        )}
+                        <span
+                          className={`font-semibold px-2.5 py-0.5 rounded-full text-[11px] ${
+                            checked
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}
+                        >
+                          {checked ? t('common.verified') : t('common.missed')}
+                        </span>
+                      </div>
                     </div>
 
-                    <span
-                      className={`font-semibold px-2.5 py-0.5 rounded-full text-[11px] ${
-                        checked
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}
-                    >
-                      {checked ? t('common.verified') : t('common.missed')}
-                    </span>
+                    {itemPhotos.length > 0 && (
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pl-7">
+                        {itemPhotos.map((url, pIdx) => (
+                          <div
+                            key={`${item.id}-${pIdx}`}
+                            onClick={() => setFullImageUrl(resolveAssetUrl(url))}
+                            className="group relative rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100 cursor-pointer"
+                          >
+                            <img src={resolveAssetUrl(url)} alt={`Item ${pIdx + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -311,8 +358,14 @@ export const SubmissionDetailView: React.FC<Props> = ({
                   rows={3}
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Add feedback, verification notes, or reason for rejection/resubmission..."
+                  placeholder={t('approvals.fixPlaceholder', 'Add feedback, verification notes, or reason for rejection/fix...')}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 transition-all resize-none"
+                />
+                <VoiceRecorderInput
+                  value={reviewVoice}
+                  onChange={setReviewVoice}
+                  disabled={submitting}
+                  label="Voice Feedback (required if requesting fix without text)"
                 />
               </div>
 
@@ -335,7 +388,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
                     className="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Correction</span>
+                    <span>{t('approvals.fix', 'Request Fix')}</span>
                   </button>
 
                   <button
@@ -368,6 +421,9 @@ export const SubmissionDetailView: React.FC<Props> = ({
                   {task.humanReview.remarks && (
                     <div className="text-xs text-slate-600 italic">"{task.humanReview.remarks}"</div>
                   )}
+                  {task.humanReview.voiceUrl && (
+                    <audio controls preload="metadata" src={resolveAssetUrl(task.humanReview.voiceUrl)} className="w-full h-9 mt-1" />
+                  )}
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
@@ -379,7 +435,7 @@ export const SubmissionDetailView: React.FC<Props> = ({
           )}
 
           {/* Existing Review Verdict (if previously reviewed) */}
-          {task.humanReview?.remarks && (
+          {(task.humanReview?.remarks || task.humanReview?.voiceUrl) && (
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
               <h3 className="font-bold text-slate-900 text-sm pb-2 border-b border-slate-100">
                 Latest Review Record
@@ -395,12 +451,23 @@ export const SubmissionDetailView: React.FC<Props> = ({
                     {new Date(task.humanReview.reviewedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                   </span>
                 </div>
-                <div>
-                  <span className="text-slate-500 block mb-1">Remarks:</span>
-                  <p className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 italic">
-                    "{task.humanReview.remarks}"
-                  </p>
-                </div>
+                {task.humanReview.remarks && (
+                  <div>
+                    <span className="text-slate-500 block mb-1">Remarks:</span>
+                    <p className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 italic">
+                      "{task.humanReview.remarks}"
+                    </p>
+                  </div>
+                )}
+                {task.humanReview.voiceUrl && (
+                  <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1">
+                    <span className="text-[11px] font-semibold text-amber-900 flex items-center gap-1">
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>{t('comments.voiceMessage', 'Voice Message')}</span>
+                    </span>
+                    <audio controls preload="metadata" src={resolveAssetUrl(task.humanReview.voiceUrl)} className="w-full h-9" />
+                  </div>
+                )}
               </div>
             </div>
           )}

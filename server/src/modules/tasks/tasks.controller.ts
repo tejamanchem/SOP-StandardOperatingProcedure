@@ -46,7 +46,7 @@ export async function getMyTasks(req: AuthRequest, res: Response): Promise<void>
     const tasks = await SOPInstance.find({ assignedUserId: req.user?._id })
       .populate('departmentId', 'name code floorNumber')
       .populate('storeId', 'name storeCode')
-      .sort({ isOverdue: -1, 'timestamps.completionDeadline': 1 });
+      .sort({ 'timestamps.assignedAt': -1 });
 
     await evaluateTaskDeadlines(tasks);
 
@@ -74,7 +74,7 @@ export async function getStoreTasks(req: AuthRequest, res: Response): Promise<vo
       .populate('assignedUserId', 'fullName employeeId role email')
       .populate('departmentId', 'name code floorNumber')
       .populate('storeId', 'name storeCode')
-      .sort({ isOverdue: -1, 'timestamps.completionDeadline': 1 });
+      .sort({ 'timestamps.assignedAt': -1 });
 
     await evaluateTaskDeadlines(tasks);
 
@@ -336,6 +336,7 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
   try {
     const { taskId } = req.params;
     const rawChecklist = req.body.checklistAnswers ?? req.body.checklistResponses;
+    const rawChecklistPhotos = req.body.checklistPhotos;
     const rawPhotos = req.body.photoEvidenceUrls ?? req.body.photos;
     const rawNotes = req.body.employeeNotes ?? req.body.notes ?? '';
 
@@ -362,6 +363,17 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
       });
     }
 
+    // Per-checklist-item photo evidence map
+    const checklistPhotosMap = new Map<string, string[]>();
+    if (rawChecklistPhotos && typeof rawChecklistPhotos === 'object' && !Array.isArray(rawChecklistPhotos)) {
+      Object.entries(rawChecklistPhotos).forEach(([itemId, urls]) => {
+        if (Array.isArray(urls)) {
+          const clean = urls.filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
+          if (clean.length > 0) checklistPhotosMap.set(itemId, clean);
+        }
+      });
+    }
+
     const photoUrls = Array.isArray(rawPhotos)
       ? rawPhotos
           .map((p: any) => (typeof p === 'string' ? p : p?.url || p?.fileUrl))
@@ -370,11 +382,14 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
 
     task.submission = {
       checklistAnswers: answersMap,
+      checklistPhotos: checklistPhotosMap,
       photoEvidenceUrls: photoUrls,
       employeeNotes: typeof rawNotes === 'string' ? rawNotes : '',
     };
 
+    const wasFixNeeded = task.subStatus === 'fixNeeded';
     task.status = 'SUBMITTED';
+    task.subStatus = null;
     task.timestamps.submittedAt = new Date();
 
     await task.save();
@@ -385,7 +400,7 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
       actorId: req.user?._id,
       actorName: req.user?.fullName,
       actorRole: req.user?.role,
-      action: 'TASK_SUBMITTED',
+      action: wasFixNeeded ? 'TASK_RESUBMITTED_AFTER_FIX' : 'TASK_SUBMITTED',
       entityType: 'SOP_INSTANCE',
       entityId: task._id,
     });
@@ -396,12 +411,14 @@ export async function submitTask(req: AuthRequest, res: Response): Promise<void>
       await createNotification({
         recipientUserId: admin._id,
         type: 'TASK_SUBMITTED',
-        title: `Submission Awaiting Approval: ${task.title}`,
+        title: wasFixNeeded
+          ? `Fixed Submission Ready: ${task.title}`
+          : `Submission Awaiting Approval: ${task.title}`,
         message: `${req.user?.fullName} has submitted evidence for "${task.title}". Your executive sign-off is required.`,
         relatedEntityType: 'TASK',
         relatedEntityId: task._id,
         actionUrl: `/submissions`,
-        deduplicationKey: `sub_${task._id}`,
+        deduplicationKey: wasFixNeeded ? `resub_${task._id}_${Date.now()}` : `sub_${task._id}`,
       });
     }
 
@@ -438,7 +455,13 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
   try {
     const { taskId } = req.params;
     const decision = req.body.decision || req.body.action;
-    const { remarks } = req.body;
+    const remarks = typeof req.body.remarks === 'string' ? req.body.remarks.trim() : '';
+    const voiceUrl = typeof req.body.voiceUrl === 'string' ? req.body.voiceUrl.trim() : '';
+    const parsedDur =
+      req.body.voiceDurationSec !== undefined && req.body.voiceDurationSec !== null && req.body.voiceDurationSec !== ''
+        ? Number(req.body.voiceDurationSec)
+        : NaN;
+    const voiceDurationSec = Number.isFinite(parsedDur) ? Math.max(0, Math.round(parsedDur)) : undefined;
 
     if (!['APPROVED', 'REJECTED', 'CORRECTION_REQUIRED'].includes(decision)) {
       res.status(400).json({ success: false, message: 'Invalid review decision.' });
@@ -465,10 +488,19 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
     }
 
     // MANDATORY REJECTION REASON CHECK
-    if (decision === 'REJECTED' && (!remarks || !remarks.trim())) {
+    if (decision === 'REJECTED' && !remarks && !voiceUrl) {
       res.status(400).json({
         success: false,
         message: 'A rejection reason is mandatory when rejecting a submission.',
+      });
+      return;
+    }
+
+    // MANDATORY COMMENT OR VOICE RECORDING WHEN ASKING FOR FIX
+    if (decision === 'CORRECTION_REQUIRED' && !remarks && !voiceUrl) {
+      res.status(400).json({
+        success: false,
+        message: 'A comment or voice recording is required when asking for a fix.',
       });
       return;
     }
@@ -482,18 +514,36 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
     task.humanReview = {
       reviewerUserId: req.user!._id,
       decision,
-      remarks: remarks || '',
+      remarks: remarks || (voiceUrl ? 'See attached voice feedback.' : ''),
+      voiceUrl,
       reviewedAt: new Date(),
     };
 
     if (decision === 'APPROVED') {
       task.status = 'APPROVED';
+      task.subStatus = null;
       task.timestamps.closedAt = new Date();
     } else if (decision === 'REJECTED') {
       task.status = 'REJECTED';
+      task.subStatus = null;
       task.timestamps.closedAt = new Date();
     } else if (decision === 'CORRECTION_REQUIRED') {
-      task.status = 'CORRECTION_REQUIRED';
+      // Keep main task.status unchanged — record subStatus as 'fixNeeded'
+      task.subStatus = 'fixNeeded';
+    }
+
+    // Attach reviewer feedback comment / voice recording directly to task thread
+    if ((decision === 'CORRECTION_REQUIRED' || decision === 'REJECTED') && (remarks || voiceUrl)) {
+      if (!task.comments) task.comments = [];
+      task.comments.push({
+        authorUserId: req.user!._id,
+        authorName: req.user!.fullName,
+        authorRole: req.user!.role,
+        text: remarks || '',
+        voiceUrl: voiceUrl || '',
+        voiceDurationSec,
+        createdAt: new Date(),
+      });
     }
 
     await task.save();
@@ -507,7 +557,7 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
       action: `TASK_REVIEWED_${decision}`,
       entityType: 'SOP_INSTANCE',
       entityId: task._id,
-      details: { decision, remarks },
+      details: { decision, subStatus: task.subStatus, remarks, hasVoice: Boolean(voiceUrl) },
     });
 
     // Notify assigned employee about review outcome
@@ -523,19 +573,23 @@ export async function reviewTask(req: AuthRequest, res: Response): Promise<void>
         ? `Task Approved: ${task.title}`
         : decision === 'REJECTED'
         ? `Task Submission Rejected: ${task.title}`
-        : `Correction Requested: ${task.title}`;
+        : `Fix Needed: ${task.title}`;
 
     await createNotification({
       recipientUserId: task.assignedUserId,
       type: notifType,
       title: notifTitle,
-      message: remarks ? `Feedback: "${remarks}"` : `Your submission for "${task.title}" has been marked ${decision.toLowerCase()}.`,
+      message: remarks
+        ? `Feedback: "${remarks}"`
+        : voiceUrl
+        ? `Reviewer attached a voice message for "${task.title}".`
+        : `Your submission for "${task.title}" has been marked ${decision.toLowerCase()}.`,
       relatedEntityType: 'TASK',
       relatedEntityId: task._id,
       actionUrl: `/tasks/${task._id}`,
     });
 
-    res.json({ success: true, message: `Task ${decision.toLowerCase()} successfully.`, task });
+    res.json({ success: true, message: decision === 'CORRECTION_REQUIRED' ? 'Marked as Fix Needed.' : `Task ${decision.toLowerCase()} successfully.`, task });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -640,6 +694,7 @@ export async function manualApproveTask(req: AuthRequest, res: Response): Promis
 
     const reviewerRole = req.user?.role || UserRole.SUPER_ADMIN;
     task.status = 'APPROVED';
+    task.subStatus = null;
     task.isOverdue = false;
     task.timestamps.verifiedAt = new Date();
     task.timestamps.closedAt = new Date();

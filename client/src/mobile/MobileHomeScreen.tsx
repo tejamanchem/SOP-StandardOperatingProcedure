@@ -37,8 +37,10 @@ export const MobileHomeScreen: React.FC<Props> = ({
   const overdueTasks = tasks.filter(
     (item) => item.isOverdue && !['APPROVED', 'REJECTED', 'SUBMITTED', 'HUMAN_REVIEW'].includes(item.status)
   );
-  const activeTasks = tasks.filter((item) =>
-    ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(item.status)
+  const activeTasks = tasks.filter(
+    (item) =>
+      ['ASSIGNED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CORRECTION_REQUIRED'].includes(item.status) ||
+      item.subStatus === 'fixNeeded'
   );
   const approvedTasks = tasks.filter((item) => item.status === 'APPROVED');
   const compliance = tasks.length > 0 ? Math.round((approvedTasks.length / tasks.length) * 100) : 0;

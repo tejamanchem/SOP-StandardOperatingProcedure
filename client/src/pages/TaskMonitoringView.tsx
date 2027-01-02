@@ -24,6 +24,7 @@ import {
   ChevronRight,
   RotateCcw,
   Plus,
+  ArrowUpDown,
 } from 'lucide-react';
 
 interface Props {
@@ -60,6 +61,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
   const [dueDateFilter, setDueDateFilter] = useState<string>('ALL'); // 'ALL' | 'TODAY' | 'OVERDUE'
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DUE_SOON' | 'DUE_LATEST' | 'PRIORITY'>('NEWEST');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -214,6 +216,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
     setDueDateFilter('ALL');
     setFromDate('');
     setToDate('');
+    setSortBy('NEWEST');
     setActiveTab('ALL');
     setCurrentPage(1);
   };
@@ -229,11 +232,36 @@ export const TaskMonitoringView: React.FC<Props> = ({
     dueDateFilter !== 'ALL' ||
     fromDate ||
     toDate ||
+    sortBy !== 'NEWEST' ||
     activeTab !== 'ALL';
 
+  const priorityRank: Record<string, number> = {
+    CRITICAL: 4,
+    HIGH: 3,
+    MEDIUM: 2,
+    LOW: 1,
+  };
+
+  const sortedTasks = [...filteredTasks].sort((a, b) => {
+    const aAssigned = new Date(a.timestamps?.assignedAt || 0).getTime();
+    const bAssigned = new Date(b.timestamps?.assignedAt || 0).getTime();
+    const aDue = new Date(a.timestamps?.completionDeadline || 0).getTime();
+    const bDue = new Date(b.timestamps?.completionDeadline || 0).getTime();
+
+    if (sortBy === 'OLDEST') return aAssigned - bAssigned;
+    if (sortBy === 'DUE_SOON') return aDue - bDue;
+    if (sortBy === 'DUE_LATEST') return bDue - aDue;
+    if (sortBy === 'PRIORITY') {
+      const diff = (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0);
+      return diff !== 0 ? diff : bAssigned - aAssigned;
+    }
+    // NEWEST (default)
+    return bAssigned - aAssigned;
+  });
+
   // Pagination calculation
-  const totalPages = Math.ceil(filteredTasks.length / pageSize) || 1;
-  const paginatedTasks = filteredTasks.slice(
+  const totalPages = Math.ceil(sortedTasks.length / pageSize) || 1;
+  const paginatedTasks = sortedTasks.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
@@ -496,6 +524,26 @@ export const TaskMonitoringView: React.FC<Props> = ({
               />
             </div>
 
+            {/* Sort Option */}
+            <div className="flex items-center gap-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as any);
+                  setCurrentPage(1);
+                }}
+                aria-label={t('sort.label', 'Sort')}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 font-semibold cursor-pointer focus:bg-white focus:outline-none focus:border-indigo-500"
+              >
+                <option value="NEWEST">{t('sort.newest', 'Newest First')}</option>
+                <option value="OLDEST">{t('sort.oldest', 'Oldest First')}</option>
+                <option value="DUE_SOON">{t('sort.dueSoon', 'Due Soonest')}</option>
+                <option value="DUE_LATEST">{t('sort.dueLatest', 'Due Latest')}</option>
+                <option value="PRIORITY">{t('sort.priority', 'Highest Priority')}</option>
+              </select>
+            </div>
+
             {/* Overdue Checkbox Toggle */}
             <label className="flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700">
               <input
@@ -654,7 +702,7 @@ export const TaskMonitoringView: React.FC<Props> = ({
 
                       {/* Status */}
                       <td className="py-3.5 px-4">
-                        <StatusBadge status={task.status} isOverdue={task.isOverdue} />
+                        <StatusBadge status={task.status} isOverdue={task.isOverdue} subStatus={task.subStatus} />
                       </td>
 
                       {/* Actions */}

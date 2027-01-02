@@ -26,6 +26,7 @@ export interface ISOPInstance extends Document {
   category: string;
   priority: string;
   status: TaskStatus;
+  subStatus?: string | null;
   isOverdue: boolean;
   escalationLevel: number;
   timestamps: {
@@ -46,6 +47,7 @@ export interface ISOPInstance extends Document {
   }>;
   submission?: {
     checklistAnswers: Map<string, boolean>;
+    checklistPhotos?: Map<string, string[]>;
     photoEvidenceUrls: string[];
     employeeNotes?: string;
   };
@@ -64,6 +66,7 @@ export interface ISOPInstance extends Document {
     reviewerUserId: Types.ObjectId;
     decision: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED';
     remarks: string;
+    voiceUrl?: string;
     reviewedAt: Date;
   };
   comments?: Array<{
@@ -110,6 +113,7 @@ const SOPInstanceSchema = new Schema<ISOPInstance>(
       ],
       default: 'ASSIGNED',
     },
+    subStatus: { type: String, default: null, index: true },
     isOverdue: { type: Boolean, default: false },
     escalationLevel: { type: Number, default: 0 },
     timestamps: {
@@ -132,6 +136,7 @@ const SOPInstanceSchema = new Schema<ISOPInstance>(
     ],
     submission: {
       checklistAnswers: { type: Map, of: Boolean },
+      checklistPhotos: { type: Map, of: [String] },
       photoEvidenceUrls: [{ type: String }],
       employeeNotes: { type: String, default: '' },
     },
@@ -152,6 +157,7 @@ const SOPInstanceSchema = new Schema<ISOPInstance>(
       reviewerUserId: { type: Schema.Types.ObjectId, ref: 'User' },
       decision: { type: String, enum: ['APPROVED', 'REJECTED', 'CORRECTION_REQUIRED'] },
       remarks: { type: String },
+      voiceUrl: { type: String, default: '' },
       reviewedAt: { type: Date },
     },
     comments: [
